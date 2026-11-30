@@ -15,7 +15,7 @@
         @if (session('timeout'))
             <div class="alert alert-warning py-2 small" role="status">
                 <strong class="d-block">Session ended</strong>
-                You were signed out after 15 minutes of inactivity or because the browser was closed. Sign in again to continue.
+                Your session has ended. For security, sessions end after 15 minutes of inactivity. Please sign in again.
             </div>
         @endif
         
