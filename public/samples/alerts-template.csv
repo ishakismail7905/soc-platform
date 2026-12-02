@@ -1,0 +1,3 @@
+external_id,source_tool,severity,title,event_type,asset,source_ip,destination_ip,destination_port,detected_at,asset_type,username,description,category
+fw-0001,Firewall-01,low,Port scan from external IP,port_scan,edge-fw,198.51.100.7,192.0.2.1,443,2026-11-08T14:21:40+08:00,network_device,,Sequential probes on common ports,Discovery
+auth-0001,Server-Auth,medium,Failed SSH login,auth_failure,app-srv-01,203.0.113.80,192.0.2.10,22,2026-11-08T13:40:02+08:00,server,j.tan,Invalid password,Credential Access

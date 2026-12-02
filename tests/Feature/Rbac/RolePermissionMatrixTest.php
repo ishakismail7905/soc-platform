@@ -20,13 +20,13 @@ class RolePermissionMatrixTest extends TestCase
         $all = ['users.manage', 'clients.manage', 'rules.manage', 'sources.manage', 'targets.manage',
             'settings.manage', 'audit.view', 'audit.export', 'alerts.view', 'alerts.triage', 'cases.view',
             'cases.update_assigned', 'cases.assign', 'cases.change_severity', 'cases.close',
-            'cases.print_own', 'cases.view_closed', 'reports.export', 'dashboard.internal'];
+            'cases.print_own', 'cases.view_closed', 'reports.export', 'dashboard.internal', 'alerts.upload'];
 
         return [
             'super_admin' => ['super_admin', $all],
             'it_manager' => ['it_manager', ['alerts.view', 'alerts.triage', 'cases.view', 'cases.update_assigned',
                 'cases.assign', 'cases.change_severity', 'cases.close', 'rules.manage',
-                'reports.export', 'dashboard.internal']],
+                'reports.export', 'dashboard.internal', 'alerts.upload']],
             'soc_analyst' => ['soc_analyst', ['alerts.view', 'alerts.triage', 'cases.view',
                 'cases.update_assigned', 'cases.print_own', 'dashboard.internal']],
             'client_viewer' => ['client_viewer', ['portal.view', 'portal.monthly_report', 'portal.comment']],
@@ -64,9 +64,9 @@ class RolePermissionMatrixTest extends TestCase
         }
     }
 
-    public function test_there_are_22_permissions_and_client_viewer_has_only_portal_ones(): void
+    public function test_there_are_23_permissions_and_client_viewer_has_only_portal_ones(): void
     {
-        $this->assertCount(22, Permission::cases());
+        $this->assertCount(23, Permission::cases());
 
         foreach (Role::ClientViewer->permissions() as $p) {
             $this->assertStringStartsWith('portal.', $p->value);

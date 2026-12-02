@@ -2,11 +2,17 @@
 
 namespace App\Providers;
 
+use App\Enums\AlertChannel;
 use App\Enums\Permission;
 use App\Models\User;
+use App\Services\AlertIngestor;
 use App\Support\Navigation;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -44,5 +50,35 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.partials.sidebar', fn ($view) => $view->with('navigation', Navigation::for(auth()->user())));
 
         Paginator::useBootstrapFive();
+
+        $this->configureApiRateLimits();
+    }
+
+    /**
+     * NFR-1: rate limiting on the API. Per IP before the key is checked (slows key guessing),
+     * then per source. 60 requests a minute of up to 100 alerts each is 6,000 alerts a minute,
+     * well above NFR-4's 1,000 in 60 seconds. Hitting a limit is logged once a minute per caller,
+     * so a flood of requests does not also flood the activity log.
+     */
+    private function configureApiRateLimits(): void
+    {
+        $refuse = fn (string $limiterKey) => function (Request $request, array $headers) use ($limiterKey) {
+            if (Cache::add('alert-api-429:'.$limiterKey, true, 60)) {
+                app(AlertIngestor::class)->rejected(AlertChannel::Api, 429, 'rate_limited', [
+                    'source' => $request->attributes->get('alert_source'),
+                ]);
+            }
+
+            return response()->json(['message' => 'Too many requests.'], 429, $headers);
+        };
+
+        RateLimiter::for('alert-api-ip', fn (Request $request) => Limit::perMinute(120)
+            ->by('ip:'.$request->ip())->response($refuse('ip:'.$request->ip())));
+
+        RateLimiter::for('alert-api-source', function (Request $request) use ($refuse) {
+            $key = 'source:'.$request->attributes->get('alert_source')?->id;
+
+            return Limit::perMinute(60)->by($key)->response($refuse($key));
+        });
     }
 }

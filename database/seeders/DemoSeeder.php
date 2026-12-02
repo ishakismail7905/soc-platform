@@ -3,10 +3,13 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Enums\SourceType;
+use App\Models\AlertSource;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -52,6 +55,29 @@ class DemoSeeder extends Seeder
             DB::table('password_histories')->insert([
                 'user_id' => $user->id, 'password' => $user->password, 'created_at' => now(),
             ]);
+        }
+
+        // Alert sources as on wireframe 09. Their keys are random and never shown:
+        // to send alerts in a demo, rotate one in Alert Sources and copy the new key.
+        $sources = [
+            ['VPN-GW', 'CLA', SourceType::ServerAuth],
+            ['WAF-01', 'CLC', SourceType::FirewallWaf],
+            ['EDR-Console', 'CLC', SourceType::Edr],
+            ['Uptime-Mon', 'CLB', SourceType::Uptime],
+        ];
+
+        foreach ($sources as [$name, $code, $type]) {
+            $clientId = $clients->firstWhere('code', $code)->id;
+            if (AlertSource::where('name', $name)->where('client_id', $clientId)->exists()) {
+                continue;
+            }
+
+            $source = new AlertSource(['name' => $name, 'type' => $type]);
+            $source->forceFill([
+                'client_id' => $clientId,
+                'key_prefix' => Str::lower(Str::random(8)),
+                'key_hash' => hash('sha256', Str::random(64)),
+            ])->save();
         }
     }
 }

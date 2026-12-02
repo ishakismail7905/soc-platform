@@ -81,7 +81,8 @@ class AppShellTest extends TestCase
         $this->signInAs(Role::SuperAdmin);
         $html = $this->get('/dashboard')->getContent();
 
-        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*Alert Queue/', $html);
+        // Incident Cases arrives in Sprint 4. (Alert Queue was the example until Sprint 2 built it.)
+        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*Incident Cases/', $html);
     }
 
     public function test_current_page_is_marked_active(): void

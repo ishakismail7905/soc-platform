@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AlertSourceController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AlertUploadController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
@@ -51,6 +54,30 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
                 Route::put('/{client}', 'update')->name('update');
                 Route::post('/{client}/deactivate', 'deactivate')->name('deactivate');
                 Route::post('/{client}/reactivate', 'reactivate')->name('reactivate');
+            });
+
+        // Upload Alert File (Table 3.7): IT Manager and Super Admin. Registered before /alerts/{id}.
+        Route::middleware('can:alerts.upload')->prefix('alerts/upload')->name('alerts.upload.')
+            ->controller(AlertUploadController::class)->group(function () {
+                Route::get('/', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+            });
+
+        // Alert Queue and Alert Detail (wireframes 05, 06). Table 3.2 alerts.view; scoped per client (FR-14).
+        Route::middleware('can:alerts.view')->group(function () {
+            Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
+            Route::get('/alerts/{id}', [AlertController::class, 'show'])->name('alerts.show');
+        });
+
+        // Alert Sources & Ingestion (wireframe 09). Super Admin only: Table 3.2 sources.manage.
+        // Keys can be rotated or revoked; sources are never deleted (their alerts stay linked).
+        Route::middleware('can:sources.manage')->prefix('admin/sources')->name('sources.')
+            ->controller(AlertSourceController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::post('/{source}/rotate-key', 'rotate')->name('rotate');
+                Route::post('/{source}/revoke', 'revoke')->name('revoke');
             });
 
         // Activity log (wireframe 15). Read-only: GET only, no route edits or deletes a row.

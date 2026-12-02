@@ -23,6 +23,7 @@ enum Permission: string
     // Alerts and cases
     case AlertsView = 'alerts.view';
     case AlertsTriage = 'alerts.triage';
+    case AlertsUpload = 'alerts.upload'; // Table 3.7: Upload Alert File (IT Manager, Super Admin)
     case CasesView = 'cases.view';
     case CasesUpdateAssigned = 'cases.update_assigned';
     case CasesAssign = 'cases.assign';

@@ -47,7 +47,7 @@ enum Role: string
                 fn (Permission $p) => ! $p->isPortal()
             )),
             self::ItManager => [
-                Permission::AlertsView, Permission::AlertsTriage,
+                Permission::AlertsView, Permission::AlertsTriage, Permission::AlertsUpload,
                 Permission::CasesView, Permission::CasesUpdateAssigned, Permission::CasesAssign,
                 Permission::CasesChangeSeverity, Permission::CasesClose,
                 Permission::RulesManage, Permission::ReportsExport, Permission::DashboardInternal,

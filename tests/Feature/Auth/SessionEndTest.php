@@ -71,7 +71,7 @@ class SessionEndTest extends TestCase
         $this->assertSame(0, config('session.lottery')[0]);
     }
 
-        public function test_session_ended_message_does_not_claim_a_reason(): void
+    public function test_session_ended_message_does_not_claim_a_reason(): void
     {
         // Timeout, closed browser or an admin action: one neutral message for all of them.
         $this->withCookie(self::MARKER, '1')->get('/dashboard');

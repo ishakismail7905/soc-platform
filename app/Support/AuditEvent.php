@@ -55,6 +55,17 @@ final class AuditEvent
 
     public const AUDIT_EXPORTED = 'EXPORT';
 
+    // Sprint 2: alert sources and ingestion (FR-1)
+    public const SOURCE_REGISTERED = 'SOURCE_REGISTERED';
+
+    public const SOURCE_KEY_ROTATED = 'SOURCE_KEY_ROTATED';
+
+    public const SOURCE_REVOKED = 'SOURCE_REVOKED';
+
+    public const ALERT_REJECTED = 'ALERT_REJECTED';
+
+    public const ALERTS_UPLOADED = 'ALERTS_UPLOADED';
+
     /** Every event code, for the activity-log filter and its validation. @return list<string> */
     public static function all(): array
     {
