@@ -1,0 +1,21 @@
+Sprint 2 TC-23: simulator runs (03 Dec 2026 02:27 MYT)
+$ sail artisan soc:simulate-alerts brute-force --source=2 --count=8
+Created 9 simulated alerts from VPN-GW.
+$ sail artisan soc:simulate-alerts noise --source=5 --count=100
+Created 100 simulated alerts from Uptime-Mon.
+$ sail artisan soc:simulate-alerts noise --source=4 --count=100
+Created 100 simulated alerts from EDR-Console.
+
+Check: every source/destination IP stored is an RFC 5737 documentation address:
+IPs checked: 369, outside RFC 5737: 0
+
+Brute-force story (newest simulated VPN-GW alerts, oldest first):
+02:23:39 203.0.113.230 auth_failure low admin
+02:23:59 203.0.113.230 auth_failure low root
+02:24:19 203.0.113.230 auth_failure low j.tan
+02:24:39 203.0.113.230 auth_failure low backup
+02:24:59 203.0.113.230 auth_failure low test
+02:25:19 203.0.113.230 auth_failure medium admin
+02:25:39 203.0.113.230 auth_failure medium root
+02:25:59 203.0.113.230 auth_failure medium j.tan
+02:26:49 203.0.113.230 auth_success medium j.tan

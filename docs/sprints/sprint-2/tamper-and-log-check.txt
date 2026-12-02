@@ -1,0 +1,29 @@
+Sprint 2 TC-24: direct database changes to a stored alert (03 Dec 2026 02:29 MYT)
+
+UPDATE alerts SET raw_payload = "x" WHERE id = 1
+ -> REFUSED: 1644 alerts raw payload is immutable
+UPDATE alerts SET source_ip = "198.51.100.9" WHERE id = 1
+ -> REFUSED: 1644 alerts raw payload is immutable
+DELETE FROM alerts WHERE id = 1
+ -> REFUSED: 1644 alerts are append-only
+UPDATE alerts SET status = "new" WHERE id = 1
+ -> accepted
+
+$ sail artisan soc:audit-verify
+OK: 34 entries verified
+
+Activity-log rows written by the manual tests (TC-14, TC-15, TC-17, TC-20, TC-22):
+02:26:22 SOURCE_REGISTERED {"key_prefix":"unwddoyv","type":"firewall_waf"}
+02:26:23 SOURCE_KEY_ROTATED {"key_prefix":"mwv0qi9i","old_key_prefix":"yaqpjmzc"}
+02:27:04 ALERTS_UPLOADED {"accepted":2,"duplicates":0,"filename":"clientA_alerts.csv","rejected":1,"sha256":"9a597e41c1978bb1722057c1fbeb2c58b1d4102dad7bc199a70d5880afd88467"}
+02:27:04 ALERTS_UPLOADED {"accepted":0,"duplicates":2,"filename":"clientA_alerts.csv","rejected":1,"sha256":"9a597e41c1978bb1722057c1fbeb2c58b1d4102dad7bc199a70d5880afd88467"}
+02:27:47 ACCESS_DENIED {"url":"alerts\/72"}
+02:27:47 ACCESS_DENIED {"url":"alerts\/999999"}
+02:27:47 ACCESS_DENIED {"url":"alerts\/999999"}
+02:27:48 ACCESS_DENIED {"url":"alerts"}
+02:27:48 ACCESS_DENIED {"url":"alerts\/upload"}
+02:27:50 ACCESS_DENIED {"url":"alerts"}
+02:27:50 ACCESS_DENIED {"url":"alerts\/upload"}
+02:28:45 ACCESS_DENIED {"url":"alerts\/999999"}
+02:29:01 ACCOUNT_LOCKED {"attempts":5}
+02:29:05 ACCESS_DENIED {"url":"alerts\/272"}

@@ -3,7 +3,7 @@
   ✓ that true is true
 
    PASS  Tests\Feature\Admin\AlertSourceManagementTest
-  ✓ only super admin can open sources                                    2.37s  
+  ✓ only super admin can open sources                                    2.39s  
   ✓ registering a source shows the key once and stores only its hash     0.04s  
   ✓ source needs an active client and an allowed type                    0.03s  
   ✓ rotating a key invalidates the old one                               0.04s  
@@ -16,8 +16,8 @@
 
    PASS  Tests\Feature\Admin\ClientManagementTest
   ✓ only super admin manages clients with data set "it manager"          0.03s  
-  ✓ only super admin manages clients with data set "soc analyst"         0.03s  
-  ✓ only super admin manages clients with data set "client viewer"       0.02s  
+  ✓ only super admin manages clients with data set "soc analyst"         0.02s  
+  ✓ only super admin manages clients with data set "client viewer"       0.03s  
   ✓ only super admin manages clients with data set "auditor"             0.02s  
   ✓ super admin adds a client and it is logged                           0.02s  
   ✓ codes and names must be unique and well formed                       0.03s  
@@ -36,18 +36,18 @@
   ✓ force password reset issues a new temporary password and ends sessi… 0.02s  
   ✓ reset two factor forces re enrolment and ends sessions               0.02s  
   ✓ non admins cannot use any account action                             0.04s  
-  ✓ demo seeder creates fictional accounts that must change their passw… 0.05s  
+  ✓ demo seeder creates fictional accounts that must change their passw… 0.04s  
   ✓ demo seeder refuses a weak or missing seed password                  0.01s  
 
    PASS  Tests\Feature\Admin\UserManagementTest
   ✓ only super admin can open or use user admin with data set "it manag… 0.03s  
-  ✓ only super admin can open or use user admin with data set "soc anal… 0.03s  
-  ✓ only super admin can open or use user admin with data set "client v… 0.02s  
+  ✓ only super admin can open or use user admin with data set "soc anal… 0.02s  
+  ✓ only super admin can open or use user admin with data set "client v… 0.03s  
   ✓ only super admin can open or use user admin with data set "auditor"  0.02s  
   ✓ super admin sees the user table and it is never cached               0.02s  
   ✓ create analyst with clients and a one time temporary password        0.03s  
   ✓ temporary password cannot be kept as the new password                0.03s  
-  ✓ client assignment follows the role                                   0.04s  
+  ✓ client assignment follows the role                                   0.05s  
   ✓ unknown role and duplicate email are rejected                        0.02s  
   ✓ extra fields in the request are ignored                              0.02s  
   ✓ permissions tab is drawn from the code                               0.02s  
@@ -58,7 +58,7 @@
   ✓ duplicate external id is skipped                                     0.03s  
   ✓ detected at is stored in myt and the original kept                   0.02s  
   ✓ severity is mapped and the reported value kept                       0.02s  
-  ✓ check rejects bad values                                             0.02s  
+  ✓ check rejects bad values                                             0.03s  
   ✓ invalid utf8 is rejected                                             0.01s  
   ✓ rejection is logged without the rejected values                      0.02s  
 
@@ -75,7 +75,8 @@
   ✓ alert text is escaped on queue and detail                            0.03s  
   ✓ detail shows raw log hash and reported values                        0.03s  
   ✓ upload button only for uploaders                                     0.04s  
-  ✓ sidebar alert queue item is enabled                                  0.03s  
+  ✓ sidebar alert queue item is enabled                                  0.02s  
+  ✓ a refused filter returns to the queue with the message               0.03s  
 
    PASS  Tests\Feature\Alerts\AlertRecordTest
   ✓ analyst sees only alerts of assigned clients                         0.03s  
@@ -97,22 +98,23 @@
   ✓ limits                                                               0.05s  
   ✓ upload needs an active client                                        0.02s  
   ✓ upload is logged with file hash and counts                           0.03s  
-  ✓ error log lists api and upload rejections and shows no values        0.05s  
-  ✓ error log period filter                                              0.03s  
+  ✓ error log lists api and upload rejections and shows no values        0.04s  
+  ✓ error log period filter                                              0.02s  
   ✓ template is downloadable and fictional                               0.01s  
-  ✓ sources page offers the upload form                                  0.03s  
-  ✓ a file not saved as utf8 is refused and logged                       0.03s  
+  ✓ sources page offers the upload form                                  0.02s  
+  ✓ a file not saved as utf8 is refused and logged                       0.02s  
+  ✓ a file refused by type or size is also logged                        0.03s  
 
    PASS  Tests\Feature\Alerts\LockoutAlertTest
-  ✓ five failed sign ins raise one internal alert                        0.06s  
+  ✓ five failed sign ins raise one internal alert                        0.05s  
   ✓ it manager sees the lockout alert and analyst does not               0.07s  
   ✓ unknown email lockout raises no alert                                0.04s  
   ✓ a failing lockout alert never breaks sign in                         0.05s  
 
    PASS  Tests\Feature\Alerts\SimulateAlertsTest
   ✓ brute force scenario tells the story                                 0.05s  
-  ✓ every generated ip is a documentation address                        1.27s  
-  ✓ documentation ip helper                                              0.02s  
+  ✓ every generated ip is a documentation address                        1.30s  
+  ✓ documentation ip helper                                              0.01s  
   ✓ refuses to run in production                                         0.02s  
   ✓ refuses revoked internal or missing sources and bad options          0.02s  
 
@@ -125,13 +127,13 @@
   ✓ all invalid gives 422 and saves nothing                              0.03s  
   ✓ envelope limits                                                      0.06s  
   ✓ source rate limit returns 429 and is logged once                     0.32s  
-  ✓ api has no session or csrf                                           0.03s  
+  ✓ api has no session or csrf                                           0.02s  
   ✓ numeric or non iso dates are rejected and reported values cannot be… 0.04s  
   ✓ an alert that cannot be kept unchanged is rejected not stored empty  0.03s  
   ✓ large integers are kept as written                                   0.02s  
 
    PASS  Tests\Feature\Audit\ActivityLogTest
-  ✓ log records actor role ip and links the chain                        0.03s  
+  ✓ log records actor role ip and links the chain                        0.02s  
   ✓ the app cannot update or delete a log entry                          0.01s  
   ✓ the database rejects raw update and delete                           0.01s  
   ✓ verify passes on a clean chain and catches a forged row              0.02s  
@@ -143,7 +145,7 @@
   ✓ filter by dates and reject a backwards range                         0.03s  
   ✓ pre login rows show the target account and its role                  0.03s  
   ✓ attacker text in the log is shown as text not run as code            0.03s  
-  ✓ export is logged first and formula safe                              0.03s  
+  ✓ export is logged first and formula safe                              0.02s  
   ✓ export needs the export permission                                   0.02s  
   ✓ no route can change the log                                          0.01s  
 
@@ -151,7 +153,7 @@
   ✓ fifth failure locks the account and raises an alert event            0.05s  
   ✓ each failure is counted and logged exactly once                      0.02s  
   ✓ locked user is refused even with the correct password                0.02s  
-  ✓ successful login resets the counter                                  0.03s  
+  ✓ successful login resets the counter                                  0.02s  
   ✓ unknown email behaves exactly like a real account                    0.04s  
   ✓ deactivated user cannot log in                                       0.02s  
   ✓ deactivated user is thrown out on the next request                   0.02s  
@@ -170,7 +172,7 @@
 
    PASS  Tests\Feature\Auth\PasswordPolicyTest
   ✓ minimum 12 characters and no composition rules                       0.02s  
-  ✓ up to 64 characters allowed                                          0.01s  
+  ✓ up to 64 characters allowed                                          0.02s  
   ✓ confirmation must match                                              0.01s  
   ✓ last five passwords cannot be reused                                 0.04s  
   ✓ password change is logged and clears forced change                   0.02s  
@@ -181,7 +183,7 @@
   ✓ sign in sets the marker and sign out clears it                       0.03s  
   ✓ idle sessions are logged out and removed                             0.02s  
   ✓ laravel does not delete sessions before we log them                  0.01s  
-  ✓ session ended message does not claim a reason                        0.01s  
+  ✓ session ended message does not claim a reason                        0.02s  
 
    PASS  Tests\Feature\Auth\TwoFactorTest
   ✓ unenrolled internal user is sent to security page with data set "su… 0.02s  
@@ -195,7 +197,7 @@
   ✓ security page opens for an unenrolled user                           0.02s  
   ✓ every app route behind auth has the security gate                    0.01s  
   ✓ enrol then sign in with a code                                       0.04s  
-  ✓ disabling two factor is logged and forces re enrolment               0.03s  
+  ✓ disabling two factor is logged and forces re enrolment               0.02s  
   ✓ recovery code works once and is logged                               0.03s  
   ✓ enrolment wording matches wireframe 02                               0.02s  
 
@@ -217,18 +219,18 @@
   ✓ security headers are on every page                                   0.02s  
   ✓ headers are also on pages that do not exist                          0.01s  
   ✓ csp can be switched off for local debugging                          0.01s  
-  ✓ hsts is sent only over https                                         0.01s  
+  ✓ hsts is sent only over https                                         0.02s  
   ✓ session cookie is locked down                                        0.01s  
 
    PASS  Tests\Feature\SmokeTest
-  ✓ health route responds                                                0.01s  
-  ✓ app runs in malaysia time with 15 minute sessions                    0.01s  
+  ✓ health route responds                                                0.02s  
+  ✓ app runs in malaysia time with 15 minute sessions                    0.02s  
   ✓ frontend uses bootstrap not tailwind                                 0.01s  
 
    PASS  Tests\Feature\Tenancy\ClientIsolationTest
-  ✓ client viewer gets the same 403 for another client and a missing on… 0.04s  
+  ✓ client viewer gets the same 403 for another client and a missing on… 0.03s  
   ✓ analyst is limited to assigned clients and managers see all          0.03s  
-  ✓ every refused request is logged as access denied                     0.03s  
+  ✓ every refused request is logged as access denied                     0.02s  
 
    PASS  Tests\Feature\Tenancy\ClientVisibilityTest
   ✓ all client roles see every client                                    0.02s  
@@ -254,6 +256,6 @@
    PASS  Tests\Feature\Ui\ForbiddenPageTest
   ✓ forbidden page matches wireframe 20 and leaks nothing                0.03s  
 
-  Tests:    203 passed (2157 assertions)
-  Duration: 9.25s
+  Tests:    205 passed (2168 assertions)
+  Duration: 9.31s
 

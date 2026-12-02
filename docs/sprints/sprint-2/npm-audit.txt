@@ -1,21 +1,4 @@
 $ npm audit
 
 
-[0m# npm audit report
-
-ws  8.0.0 - 8.22.2
-Severity: high
-ws: Memory exhaustion DoS via unbounded automatic pong responses - https://github.com/advisories/GHSA-37g9-w4hg-h9qr
-fix available via `npm audit fix`
-node_modules/ws
-
-1 high severity vulnerability
-
-To address all issues, run:
-  npm audit fix
-npm notice
-npm notice New patch version of npm available! 12.2.0 -> 12.2.3
-npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
-npm notice To update run: npm install -g npm@12.2.3
-npm notice
-Error: executing /usr/libexec/docker/cli-plugins/docker-compose exec -e COLORTERM=truecolor -u sail -T -e AI_AGENT=claude-code_2-1-332_agent -e CLAUDECODE=1 laravel.test npm audit: exit status 1
+[0mfound 0 vulnerabilities

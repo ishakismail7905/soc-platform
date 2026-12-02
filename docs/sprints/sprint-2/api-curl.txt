@@ -1,0 +1,16 @@
+Sprint 2 TC-15: REST ingestion with the rotated VPN-GW key (key shown as anx_xxxxxxxx_…). 03 Dec 2026 02:26 MYT
+
+1) Good batch of two alerts (severity 'Warning' is mapped to medium):
+{"accepted":2,"duplicates":0,"ids":[1,2],"rejected":[]}
+HTTP 201
+
+2) One valid alert and one with severity 'urgent':
+{"accepted":1,"duplicates":0,"ids":[3],"rejected":[{"index":1,"errors":{"severity":"The severity field must be one of low, medium, high, critical."}}]}
+HTTP 201
+
+3) A made-up key:
+{"message":"Unauthenticated."}
+HTTP 401
+
+4) 62 quick requests (limit 60 a minute per source; two requests with this key came before. Result: 59 accepted in the minute, 429 from the 60th; see manual-test-results.md note)
+201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 201 429 429 429 429 429 
