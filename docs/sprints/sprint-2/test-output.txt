@@ -1,0 +1,259 @@
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true
+
+   PASS  Tests\Feature\Admin\AlertSourceManagementTest
+  ✓ only super admin can open sources                                    2.37s  
+  ✓ registering a source shows the key once and stores only its hash     0.04s  
+  ✓ source needs an active client and an allowed type                    0.03s  
+  ✓ rotating a key invalidates the old one                               0.04s  
+  ✓ revoked source cannot be rotated or found by key                     0.04s  
+  ✓ internal source cannot be rotated or revoked                         0.03s  
+  ✓ source actions are logged without the key                            0.04s  
+  ✓ demo seeder registers the wireframe sources once                     0.04s  
+  ✓ there is no delete route for sources                                 0.01s  
+  ✓ rotate and revoke need an explicit confirmation                      0.03s  
+
+   PASS  Tests\Feature\Admin\ClientManagementTest
+  ✓ only super admin manages clients with data set "it manager"          0.03s  
+  ✓ only super admin manages clients with data set "soc analyst"         0.03s  
+  ✓ only super admin manages clients with data set "client viewer"       0.02s  
+  ✓ only super admin manages clients with data set "auditor"             0.02s  
+  ✓ super admin adds a client and it is logged                           0.02s  
+  ✓ codes and names must be unique and well formed                       0.03s  
+  ✓ rename is logged with from and to                                    0.02s  
+  ✓ clients are deactivated never deleted                                0.15s  
+  ✓ table counts assigned analysts and viewers                           0.02s  
+
+   PASS  Tests\Feature\Admin\UserLifecycleTest
+  ✓ edit panel matches wireframe 14                                      0.03s  
+  ✓ role change is logged with from and to                               0.03s  
+  ✓ client change is logged with from and to                             0.03s  
+  ✓ deactivation ends sessions and reactivation restores access          0.03s  
+  ✓ super admin cannot deactivate or demote themself                     0.02s  
+  ✓ the last usable super admin can never be removed                     0.02s  
+  ✓ unlock clears the lock and the counter                               0.02s  
+  ✓ force password reset issues a new temporary password and ends sessi… 0.02s  
+  ✓ reset two factor forces re enrolment and ends sessions               0.02s  
+  ✓ non admins cannot use any account action                             0.04s  
+  ✓ demo seeder creates fictional accounts that must change their passw… 0.05s  
+  ✓ demo seeder refuses a weak or missing seed password                  0.01s  
+
+   PASS  Tests\Feature\Admin\UserManagementTest
+  ✓ only super admin can open or use user admin with data set "it manag… 0.03s  
+  ✓ only super admin can open or use user admin with data set "soc anal… 0.03s  
+  ✓ only super admin can open or use user admin with data set "client v… 0.02s  
+  ✓ only super admin can open or use user admin with data set "auditor"  0.02s  
+  ✓ super admin sees the user table and it is never cached               0.02s  
+  ✓ create analyst with clients and a one time temporary password        0.03s  
+  ✓ temporary password cannot be kept as the new password                0.03s  
+  ✓ client assignment follows the role                                   0.04s  
+  ✓ unknown role and duplicate email are rejected                        0.02s  
+  ✓ extra fields in the request are ignored                              0.02s  
+  ✓ permissions tab is drawn from the code                               0.02s  
+
+   PASS  Tests\Feature\Alerts\AlertIngestorTest
+  ✓ api ingest takes client and tool from source and keeps raw text      0.03s  
+  ✓ upload ingest takes client from argument and tool from row           0.02s  
+  ✓ duplicate external id is skipped                                     0.03s  
+  ✓ detected at is stored in myt and the original kept                   0.02s  
+  ✓ severity is mapped and the reported value kept                       0.02s  
+  ✓ check rejects bad values                                             0.02s  
+  ✓ invalid utf8 is rejected                                             0.01s  
+  ✓ rejection is logged without the rejected values                      0.02s  
+
+   PASS  Tests\Feature\Alerts\AlertQueueTest
+  ✓ queue shows only visible alerts                                      0.04s  
+  ✓ all client roles see internal alerts as internal                     0.03s  
+  ✓ client viewer and auditor cannot open the queue                      0.03s  
+  ✓ foreign and missing alerts give identical 403                        0.03s  
+  ✓ non numeric alert id gives 403                                       0.03s  
+  ✓ client filter cannot reach a foreign client                          0.03s  
+  ✓ filters and tabs                                                     0.05s  
+  ✓ period filter uses received time                                     0.04s  
+  ✓ search finds by ip asset and reference within scope                  0.08s  
+  ✓ alert text is escaped on queue and detail                            0.03s  
+  ✓ detail shows raw log hash and reported values                        0.03s  
+  ✓ upload button only for uploaders                                     0.04s  
+  ✓ sidebar alert queue item is enabled                                  0.03s  
+
+   PASS  Tests\Feature\Alerts\AlertRecordTest
+  ✓ analyst sees only alerts of assigned clients                         0.03s  
+  ✓ all client roles see every alert including internal ones             0.02s  
+  ✓ user without role sees no alerts                                     0.02s  
+  ✓ raw payload cannot be changed                                        0.02s  
+  ✓ alerts cannot be deleted                                             0.02s  
+  ✓ status and severity can still change                                 0.02s  
+  ✓ security fields are not mass assignable                              0.02s  
+  ✓ reference is alr prefixed id                                         0.02s  
+
+   PASS  Tests\Feature\Alerts\AlertUploadTest
+  ✓ only it manager and super admin can upload                           0.05s  
+  ✓ valid csv and json files are ingested                                0.06s  
+  ✓ excel style csv is accepted                                          0.03s  
+  ✓ bad rows are rejected with row numbers and good rows kept            0.04s  
+  ✓ upload rows cannot choose their client                               0.03s  
+  ✓ unreadable file is rejected and logged                               0.03s  
+  ✓ limits                                                               0.05s  
+  ✓ upload needs an active client                                        0.02s  
+  ✓ upload is logged with file hash and counts                           0.03s  
+  ✓ error log lists api and upload rejections and shows no values        0.05s  
+  ✓ error log period filter                                              0.03s  
+  ✓ template is downloadable and fictional                               0.01s  
+  ✓ sources page offers the upload form                                  0.03s  
+  ✓ a file not saved as utf8 is refused and logged                       0.03s  
+
+   PASS  Tests\Feature\Alerts\LockoutAlertTest
+  ✓ five failed sign ins raise one internal alert                        0.06s  
+  ✓ it manager sees the lockout alert and analyst does not               0.07s  
+  ✓ unknown email lockout raises no alert                                0.04s  
+  ✓ a failing lockout alert never breaks sign in                         0.05s  
+
+   PASS  Tests\Feature\Alerts\SimulateAlertsTest
+  ✓ brute force scenario tells the story                                 0.05s  
+  ✓ every generated ip is a documentation address                        1.27s  
+  ✓ documentation ip helper                                              0.02s  
+  ✓ refuses to run in production                                         0.02s  
+  ✓ refuses revoked internal or missing sources and bad options          0.02s  
+
+   PASS  Tests\Feature\Api\AlertIngestApiTest
+  ✓ valid key ingests a batch                                            0.03s  
+  ✓ payload cannot choose its client                                     0.03s  
+  ✓ resending an external id is not stored twice                         0.03s  
+  ✓ rotated and revoked keys get the same 401 as unknown keys            0.04s  
+  ✓ invalid items are rejected and valid ones kept                       0.03s  
+  ✓ all invalid gives 422 and saves nothing                              0.03s  
+  ✓ envelope limits                                                      0.06s  
+  ✓ source rate limit returns 429 and is logged once                     0.32s  
+  ✓ api has no session or csrf                                           0.03s  
+  ✓ numeric or non iso dates are rejected and reported values cannot be… 0.04s  
+  ✓ an alert that cannot be kept unchanged is rejected not stored empty  0.03s  
+  ✓ large integers are kept as written                                   0.02s  
+
+   PASS  Tests\Feature\Audit\ActivityLogTest
+  ✓ log records actor role ip and links the chain                        0.03s  
+  ✓ the app cannot update or delete a log entry                          0.01s  
+  ✓ the database rejects raw update and delete                           0.01s  
+  ✓ verify passes on a clean chain and catches a forged row              0.02s  
+
+   PASS  Tests\Feature\Audit\AuditViewerTest
+  ✓ only super admin and auditor can view                                0.04s  
+  ✓ filter by event                                                      0.02s  
+  ✓ filter by user includes events about them                            0.03s  
+  ✓ filter by dates and reject a backwards range                         0.03s  
+  ✓ pre login rows show the target account and its role                  0.03s  
+  ✓ attacker text in the log is shown as text not run as code            0.03s  
+  ✓ export is logged first and formula safe                              0.03s  
+  ✓ export needs the export permission                                   0.02s  
+  ✓ no route can change the log                                          0.01s  
+
+   PASS  Tests\Feature\Auth\LockoutTest
+  ✓ fifth failure locks the account and raises an alert event            0.05s  
+  ✓ each failure is counted and logged exactly once                      0.02s  
+  ✓ locked user is refused even with the correct password                0.02s  
+  ✓ successful login resets the counter                                  0.03s  
+  ✓ unknown email behaves exactly like a real account                    0.04s  
+  ✓ deactivated user cannot log in                                       0.02s  
+  ✓ deactivated user is thrown out on the next request                   0.02s  
+  ✓ locked user is thrown out on the next request                        0.02s  
+
+   PASS  Tests\Feature\Auth\LoginTest
+  ✓ self registration and email reset do not exist                       0.02s  
+  ✓ login page renders                                                   0.01s  
+  ✓ valid login redirects and is logged with role and ip                 0.02s  
+  ✓ email is case insensitive                                            0.02s  
+  ✓ wrong password and unknown email get the same message                0.03s  
+  ✓ logout is logged                                                     0.02s  
+  ✓ home sends guests to sign in                                         0.01s  
+  ✓ home sends signed in users to their dashboard                        0.02s  
+  ✓ login page wording matches wireframe 01                              0.01s  
+
+   PASS  Tests\Feature\Auth\PasswordPolicyTest
+  ✓ minimum 12 characters and no composition rules                       0.02s  
+  ✓ up to 64 characters allowed                                          0.01s  
+  ✓ confirmation must match                                              0.01s  
+  ✓ last five passwords cannot be reused                                 0.04s  
+  ✓ password change is logged and clears forced change                   0.02s  
+
+   PASS  Tests\Feature\Auth\SessionEndTest
+  ✓ expired session shows session ended                                  0.02s  
+  ✓ plain guest does not see session ended                               0.02s  
+  ✓ sign in sets the marker and sign out clears it                       0.03s  
+  ✓ idle sessions are logged out and removed                             0.02s  
+  ✓ laravel does not delete sessions before we log them                  0.01s  
+  ✓ session ended message does not claim a reason                        0.01s  
+
+   PASS  Tests\Feature\Auth\TwoFactorTest
+  ✓ unenrolled internal user is sent to security page with data set "su… 0.02s  
+  ✓ unenrolled internal user is sent to security page with data set "it… 0.02s  
+  ✓ unenrolled internal user is sent to security page with data set "so… 0.02s  
+  ✓ unenrolled internal user is sent to security page with data set "au… 0.02s  
+  ✓ client viewer may skip two factor                                    0.02s  
+  ✓ user without role is sent to security page                           0.02s  
+  ✓ must change password is forced even when enrolled                    0.02s  
+  ✓ enrolled user reaches the dashboard                                  0.02s  
+  ✓ security page opens for an unenrolled user                           0.02s  
+  ✓ every app route behind auth has the security gate                    0.01s  
+  ✓ enrol then sign in with a code                                       0.04s  
+  ✓ disabling two factor is logged and forces re enrolment               0.03s  
+  ✓ recovery code works once and is logged                               0.03s  
+  ✓ enrolment wording matches wireframe 02                               0.02s  
+
+   PASS  Tests\Feature\Rbac\RolePermissionMatrixTest
+  ✓ role has exactly its permissions with data set "super admin"         0.02s  
+  ✓ role has exactly its permissions with data set "it manager"          0.01s  
+  ✓ role has exactly its permissions with data set "soc analyst"         0.01s  
+  ✓ role has exactly its permissions with data set "client viewer"       0.01s  
+  ✓ role has exactly its permissions with data set "auditor"             0.01s  
+  ✓ gates follow the matrix with data set "super admin"                  0.01s  
+  ✓ gates follow the matrix with data set "it manager"                   0.01s  
+  ✓ gates follow the matrix with data set "soc analyst"                  0.01s  
+  ✓ gates follow the matrix with data set "client viewer"                0.01s  
+  ✓ gates follow the matrix with data set "auditor"                      0.01s  
+  ✓ user without role is denied everything                               0.01s  
+  ✓ there are 23 permissions and client viewer has only portal ones      0.01s  
+
+   PASS  Tests\Feature\Security\HeadersTest
+  ✓ security headers are on every page                                   0.02s  
+  ✓ headers are also on pages that do not exist                          0.01s  
+  ✓ csp can be switched off for local debugging                          0.01s  
+  ✓ hsts is sent only over https                                         0.01s  
+  ✓ session cookie is locked down                                        0.01s  
+
+   PASS  Tests\Feature\SmokeTest
+  ✓ health route responds                                                0.01s  
+  ✓ app runs in malaysia time with 15 minute sessions                    0.01s  
+  ✓ frontend uses bootstrap not tailwind                                 0.01s  
+
+   PASS  Tests\Feature\Tenancy\ClientIsolationTest
+  ✓ client viewer gets the same 403 for another client and a missing on… 0.04s  
+  ✓ analyst is limited to assigned clients and managers see all          0.03s  
+  ✓ every refused request is logged as access denied                     0.03s  
+
+   PASS  Tests\Feature\Tenancy\ClientVisibilityTest
+  ✓ all client roles see every client                                    0.02s  
+  ✓ analyst sees only assigned clients                                   0.02s  
+  ✓ client viewer sees only own client                                   0.02s  
+  ✓ analyst with no assigned clients sees nothing                        0.02s  
+  ✓ user without role sees nothing even if linked to a client            0.02s  
+
+   PASS  Tests\Feature\Ui\AppShellTest
+  ✓ internal roles get the internal dashboard                            0.02s  
+  ✓ client viewer gets the client dashboard                              0.02s  
+  ✓ auditor gets no operational dashboard                                0.02s  
+  ✓ each role sees its own menu with data set "super admin"              0.02s  
+  ✓ each role sees its own menu with data set "it manager"               0.02s  
+  ✓ each role sees its own menu with data set "soc analyst"              0.02s  
+  ✓ each role sees its own menu with data set "client viewer"            0.02s  
+  ✓ each role sees its own menu with data set "auditor"                  0.02s  
+  ✓ pages not built yet are disabled not links                           0.02s  
+  ✓ current page is marked active                                        0.02s  
+  ✓ top bar shows role scope malaysia time and logout                    0.02s  
+  ✓ scope labels for all client roles                                    0.03s  
+
+   PASS  Tests\Feature\Ui\ForbiddenPageTest
+  ✓ forbidden page matches wireframe 20 and leaks nothing                0.03s  
+
+  Tests:    203 passed (2157 assertions)
+  Duration: 9.25s
+

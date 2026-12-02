@@ -1,0 +1,93 @@
+Sprint 2 data dictionary: new tables and triggers (generated 2026-12-03)
+
+
+ laravel.alert_sources .. 
+ Columns .. 12 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ name varchar, utf8mb4_unicode_ci .. varchar(100) 
+ type varchar, utf8mb4_unicode_ci .. varchar(30) 
+ is_internal tinyint .. 0 tinyint(1) 
+ key_prefix char, utf8mb4_unicode_ci .. char(8) 
+ key_hash char, utf8mb4_unicode_ci .. char(64) 
+ key_rotated_at datetime, nullable .. datetime 
+ revoked_at datetime, nullable .. datetime 
+ last_seen_at datetime, nullable .. datetime 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ alert_sources_client_id_foreign client_id .. btree 
+ alert_sources_key_prefix_unique key_prefix .. btree, unique 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ alert_sources_client_id_foreign client_id references id on clients no action / restrict 
+
+
+ laravel.alerts .. 
+ Columns .. 26 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ alert_source_id bigint, nullable .. bigint unsigned 
+ channel varchar, utf8mb4_unicode_ci .. varchar(20) 
+ source_tool varchar, utf8mb4_unicode_ci .. varchar(100) 
+ external_id varchar, nullable, utf8mb4_unicode_ci .. varchar(100) 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ severity_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ status varchar, utf8mb4_unicode_ci .. new varchar(20) 
+ title varchar, utf8mb4_unicode_ci .. varchar(200) 
+ description text, nullable, utf8mb4_unicode_ci .. text 
+ event_type varchar, utf8mb4_unicode_ci .. varchar(30) 
+ category varchar, nullable, utf8mb4_unicode_ci .. varchar(50) 
+ asset varchar, utf8mb4_unicode_ci .. varchar(255) 
+ asset_type varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ source_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_port smallint, nullable .. smallint unsigned 
+ username varchar, nullable, utf8mb4_unicode_ci .. varchar(255) 
+ detected_at datetime .. datetime 
+ detected_at_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(40) 
+ received_at datetime .. datetime 
+ raw_payload longtext, utf8mb4_unicode_ci .. longtext 
+ raw_hash char, utf8mb4_unicode_ci .. char(64) 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ alerts_alert_source_id_external_id_unique alert_source_id, external_id btree, compound, unique 
+ alerts_client_id_received_at_index client_id, received_at .. btree, compound 
+ alerts_severity_index severity .. btree 
+ alerts_source_ip_detected_at_index source_ip, detected_at .. btree, compound 
+ alerts_status_index status .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ alerts_alert_source_id_foreign alert_source_id references id on alert_sources no action / restrict 
+ alerts_client_id_foreign client_id references id on clients no action / restrict 
+
+
+Triggers on alerts (NFR-3): every column is locked except status, severity and updated_at (triage);
+alerts cannot be deleted. Replaced by migration 2026_12_03_000004 after review finding I-5.
+
+alerts_block_raw_update (BEFORE UPDATE)
+BEGIN
+ IF NOT (OLD.`id` <=> NEW.`id`) OR NOT (OLD.`client_id` <=> NEW.`client_id`) OR NOT (OLD.`alert_source_id` <=> NEW.`alert_source_id`) OR NOT (OLD.`channel` <=> NEW.`channel`) OR NOT (OLD.`source_tool` <=> NEW.`source_tool`) OR NOT (OLD.`external_id` <=> NEW.`external_id`) OR NOT (OLD.`severity_reported` <=> NEW.`severity_reported`) OR NOT (OLD.`title` <=> NEW.`title`) OR NOT (OLD.`description` <=> NEW.`description`) OR NOT (OLD.`event_type` <=> NEW.`event_type`) OR NOT (OLD.`category` <=> NEW.`category`) OR NOT (OLD.`asset` <=> NEW.`asset`) OR NOT (OLD.`asset_type` <=> NEW.`asset_type`) OR NOT (OLD.`source_ip` <=> NEW.`source_ip`) OR NOT (OLD.`destination_ip` <=> NEW.`destination_ip`) OR NOT (OLD.`destination_port` <=> NEW.`destination_port`) OR NOT (OLD.`username` <=> NEW.`username`) OR NOT (OLD.`detected_at` <=> NEW.`detected_at`) OR NOT (OLD.`detected_at_reported` <=> NEW.`detected_at_reported`) OR NOT (OLD.`received_at` <=> NEW.`received_at`) OR NOT (OLD.`raw_payload` <=> NEW.`raw_payload`) OR NOT (OLD.`raw_hash` <=> NEW.`raw_hash`) OR NOT (OLD.`created_at` <=> NEW.`created_at`) THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'alerts raw payload is immutable';
+ END IF;
+ END
+alerts_block_delete (BEFORE DELETE)
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'alerts are append-only'
+
+Also: one row in alert_sources is the internal 'SOC Platform' source (is_internal = 1, client_id NULL),
+created by migration 2026_12_03_000003 for the platform's own security events (account lockouts).

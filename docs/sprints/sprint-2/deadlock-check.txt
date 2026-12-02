@@ -1,0 +1,16 @@
+Sprint 2 review finding I-1: concurrent API batches from one source could deadlock.
+Two separate PHP processes (sessions A and B, B starting 0.5 s later) against the MySQL `testing` database.
+Each: begin transaction -> insert an alert for the same source -> wait 1.5 s -> update alert_sources.last_seen_at.
+Every transaction was rolled back; nothing was kept.
+
+Old pattern (update inside the transaction):
+B FAILED: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try r
+A OK
+
+New pattern (update after the transaction, as AlertIngestor now does):
+A OK
+B OK
+
+Why: inserting into alerts takes a shared lock on the parent alert_sources row (foreign key check).
+Two transactions each holding that shared lock and then asking for an exclusive lock on the same row
+wait on each other; InnoDB kills one (error 1213) and its whole batch was lost with a 500.

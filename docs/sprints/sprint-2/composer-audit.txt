@@ -1,0 +1,167 @@
+$ composer audit
+
+
+[0mFound 13 security vulnerability advisories affecting 5 packages:
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/http-kernel                                                              |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-k1tg-4k6j-w4xf                                                              |
+| CVE               | CVE-2026-133743                                                                  |
+| Title             | CVE-2026-133743: Inline Fragments Let Untrusted Forwarded Headers Change the     |
+|                   | URLs of asset() and absolute_url(): Incomplete Fix for CVE-2026-123339           |
+| URL               | https://symfony.com/cve-2026-133743                                              |
+| Affected versions | >=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2 |
+|                   | .0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,< |
+|                   | 6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3. |
+|                   | 0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                  |
+| Reported at       | 2026-11-25T09:12:09+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/mailer                                                                   |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-vqxj-j8fm-1q3k                                                              |
+| CVE               | CVE-2026-133751                                                                  |
+| Title             | CVE-2026-133751: Mailer's require_tls Can Be Bypassed by a Man in the Middle     |
+| URL               | https://symfony.com/cve-2026-133751                                              |
+| Affected versions | >=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                    |
+| Reported at       | 2026-11-25T09:22:46+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/mailer                                                                   |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-9r8k-3vgs-8f3v                                                              |
+| CVE               | CVE-2026-133755                                                                  |
+| Title             | CVE-2026-133755: Mailer Trusts Replies That a Man in the Middle Injects Right    |
+|                   | After STARTTLS                                                                   |
+| URL               | https://symfony.com/cve-2026-133755                                              |
+| Affected versions | >=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                    |
+| Reported at       | 2026-11-25T09:22:46+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/routing                                                                  |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-pbtx-4qgh-mmkh                                                              |
+| CVE               | CVE-2026-133746                                                                  |
+| Title             | CVE-2026-133746: UrlGenerator Can Still Generate URLs to Another Host:           |
+|                   | Incomplete Fix for CVE-2026-45065                                                |
+| URL               | https://symfony.com/cve-2026-133746                                              |
+| Affected versions | >=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2 |
+|                   | .0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,< |
+|                   | 6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3. |
+|                   | 0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                  |
+| Reported at       | 2026-11-25T09:12:09+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/routing                                                                  |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-2vy6-qchn-f13r                                                              |
+| CVE               | CVE-2026-133754                                                                  |
+| Title             | CVE-2026-133754: UrlGenerator Lets Host Placeholder Values Send Generated URLs   |
+|                   | to Another Host                                                                  |
+| URL               | https://symfony.com/cve-2026-133754                                              |
+| Affected versions | >=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2 |
+|                   | .0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,< |
+|                   | 6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3. |
+|                   | 0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                  |
+| Reported at       | 2026-11-25T09:12:09+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/serializer                                                               |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-1b51-1qqv-synq                                                              |
+| CVE               | CVE-2026-133761                                                                  |
+| Title             | CVE-2026-133761: CsvEncoder Nests Rows Once per Key Separator of a Header,       |
+|                   | Letting a Small CSV Payload Crash PHP                                            |
+| URL               | https://symfony.com/cve-2026-133761                                              |
+| Affected versions | >=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2 |
+|                   | .0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,< |
+|                   | 6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3. |
+|                   | 0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12                  |
+| Reported at       | 2026-11-25T09:12:09+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | symfony/serializer                                                               |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-8kyx-1yw4-pbyj                                                              |
+| CVE               | CVE-2026-133752                                                                  |
+| Title             | CVE-2026-133752: The Serializer Doesn't Enforce #[Ignore] on the Class Picked by |
+|                   | a Discriminator Map or object_to_populate                                        |
+| URL               | https://symfony.com/cve-2026-133752                                              |
+| Affected versions | >=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6. |
+|                   | 1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0, |
+|                   | <7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1 |
+|                   | .12                                                                              |
+| Reported at       | 2026-11-25T09:12:09+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-mstn-ywch-n48d                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | StringStream::read() allocates the length declared by CBOR data before checking  |
+|                   | it (denial of service)                                                           |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-rxc4-cg5 |
+|                   | 8-jrpw                                                                           |
+| Affected versions | >=2.1.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:20:46+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-cc3j-tk8g-4j9v                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | SimpleFakeCredentialGenerator decoys can be told apart from real credentials,    |
+|                   | allowing username enumeration                                                    |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-8gvp-8vj |
+|                   | 9-p3q7                                                                           |
+| Affected versions | >=4.9.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:20:46+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-2h5m-mtv3-857q                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | Metadata status report check reads a single report and ignores REVOKED           |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-p8cj-mmj |
+|                   | r-5c2m                                                                           |
+| Affected versions | >=3.0.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:20:46+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-ktqk-pv7f-ynkv                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | Attestation certificates sent as PEM text allow forged packed/TPM attestations   |
+|                   | and an unauthenticated denial of service                                         |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-c9p6-r72 |
+|                   | h-rp3x                                                                           |
+| Affected versions | >=4.0.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:20:45+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-f652-rtjq-ksry                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | CheckMetadataStatement skips the attestation trust path verification under the   |
+|                   | null AAGUID                                                                      |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-2jv3-c2v |
+|                   | g-rhc4                                                                           |
+| Affected versions | >=3.0.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:20:45+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+
+| Package           | web-auth/webauthn-lib                                                            |
+| Severity          |                                                                                  |
+| Advisory ID       | PKSA-3yvx-trwt-wx7f                                                              |
+| CVE               | NO CVE                                                                           |
+| Title             | FidoAllianceCompliantMetadataService accepts a metadata BLOB that does not chain |
+|                   | to a trust anchor                                                                |
+| URL               | https://github.com/web-auth/webauthn-framework/security/advisories/GHSA-p653-gg6 |
+|                   | c-rrjw                                                                           |
+| Affected versions | >=4.9.0,<5.3.13                                                                  |
+| Reported at       | 2026-11-17T19:19:48+00:00                                                        |
++-------------------+----------------------------------------------------------------------------------+
+Error: executing /usr/libexec/docker/cli-plugins/docker-compose exec -e COLORTERM=truecolor -u sail -T -e AI_AGENT=claude-code_2-1-332_agent -e CLAUDECODE=1 laravel.test composer audit: exit status 1
