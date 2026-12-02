@@ -2,6 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AlertChannel;
+use App\Models\Client;
+use App\Services\AlertIngestor;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,5 +34,22 @@ class AlertUploadRequest extends FormRequest
             'file.mimetypes' => 'Upload a .csv or .json file.',
             'file.max' => 'The file must not be larger than 2 MB.',
         ];
+    }
+
+    /** A file refused for its type or size is a rejection too, and every rejection is logged (FR-1). */
+    protected function failedValidation(Validator $validator): void
+    {
+        $file = $this->file('file');
+
+        if ($validator->errors()->has('file') && $file?->isValid()) {
+            app(AlertIngestor::class)->rejected(AlertChannel::Upload, 422, 'invalid_file', [
+                'client' => Client::find((int) $this->input('client_id')),
+                'filename' => mb_substr(basename($file->getClientOriginalName()), 0, 100),
+                'sha256' => hash_file('sha256', $file->getRealPath()),
+                'errors' => [['errors' => ['file' => $validator->errors()->first('file')]]],
+            ]);
+        }
+
+        parent::failedValidation($validator);
     }
 }

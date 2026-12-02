@@ -9,6 +9,9 @@ use Illuminate\Validation\Rule;
 
 class AlertFilterRequest extends FormRequest
 {
+    /** A refused filter goes back to the plain queue, not to whatever page came before. */
+    protected $redirectRoute = 'alerts.index';
+
     public const PERIODS = ['24h' => 24, '7d' => 24 * 7, '30d' => 24 * 30, 'all' => null];
 
     public function authorize(): bool

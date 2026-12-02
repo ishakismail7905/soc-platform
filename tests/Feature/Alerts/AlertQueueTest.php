@@ -190,4 +190,14 @@ class AlertQueueTest extends TestCase
 
         $this->get(route('dashboard'))->assertSee('href="'.route('alerts.index').'"', false);
     }
+
+    public function test_a_refused_filter_returns_to_the_queue_with_the_message(): void
+    {
+        // Found in manual test TC-20: "back" pointed at the previous page (there, a 403 page).
+        $this->actingAsRole(Role::SocAnalyst, [$this->clientA]);
+
+        $this->from('/alerts/999999')->get(route('alerts.index', ['client_id' => $this->clientB->id]))
+            ->assertRedirect(route('alerts.index'))
+            ->assertSessionHasErrors(['client_id' => 'Choose one of your clients.']);
+    }
 }

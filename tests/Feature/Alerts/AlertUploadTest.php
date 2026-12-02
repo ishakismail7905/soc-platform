@@ -258,4 +258,22 @@ class AlertUploadTest extends TestCase
         $this->assertSame(0, Alert::count());
         $this->assertSame('invalid_file', ActivityLog::where('event', AuditEvent::ALERT_REJECTED)->sole()->properties['reason']);
     }
+
+    public function test_a_file_refused_by_type_or_size_is_also_logged(): void
+    {
+        // Found in manual test TC-18: refusals at form validation left no ALERT_REJECTED row.
+        $this->actingAsRole(Role::ItManager);
+
+        $this->post(route('alerts.upload.store'), [
+            'client_id' => $this->client->id, 'file' => UploadedFile::fake()->createWithContent('evil.php', '<?php echo 1;'),
+        ])->assertSessionHasErrors('file');
+        $this->post(route('alerts.upload.store'), [
+            'client_id' => $this->client->id, 'file' => UploadedFile::fake()->create('big.csv', 3000, 'text/csv'),
+        ])->assertSessionHasErrors('file');
+
+        $logs = ActivityLog::where('event', AuditEvent::ALERT_REJECTED)->orderBy('id')->get();
+        $this->assertSame(['evil.php', 'big.csv'], $logs->map(fn ($l) => $l->properties['filename'])->all());
+        $this->assertTrue($logs->every(fn ($l) => $l->properties['reason'] === 'invalid_file' && $l->properties['channel'] === 'upload'));
+        $this->assertSame($this->client->id, $logs->first()->client_id);
+    }
 }
