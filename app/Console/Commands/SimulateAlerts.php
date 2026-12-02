@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Enums\AlertChannel;
+use App\Enums\RuleCode;
 use App\Models\AlertSource;
+use App\Models\CorrelationRule;
 use App\Services\AlertIngestor;
 use App\Support\AlertPayload;
 use App\Support\DocumentationIp;
@@ -18,9 +20,10 @@ use Illuminate\Support\Str;
 class SimulateAlerts extends Command
 {
     protected $signature = 'soc:simulate-alerts
-        {scenario : brute-force or noise}
+        {scenario : brute-force, noise, same-ip (R1), multi-tool (R3), spread (R4) or malware-server (auto-case)}
         {--source= : id of the alert source the alerts come from}
-        {--count=50 : number of alerts (brute-force: failed logins before the success), 1 to 10000}';
+        {--also=* : multi-tool only: id of another source of the same client (a second tool)}
+        {--count= : number of alerts (brute-force: failed logins before the success), 1 to 10000; default 50, or the rule threshold for a rule scenario}';
 
     protected $description = 'Generate simulated alerts (RFC 5737 addresses only) through the real ingestion path';
 
@@ -35,6 +38,16 @@ class SimulateAlerts extends Command
         ['Blocked outbound connection', 'firewall_block', ['low'], 'network_device', 4444],
     ];
 
+    /** Rule scenarios and the rule each one shows. */
+    private const RULE_SCENARIOS = [
+        'same-ip' => RuleCode::R1,
+        'multi-tool' => RuleCode::R3,
+        'spread' => RuleCode::R4,
+    ];
+
+    /** A rule scenario never needs more than this; it keeps every source IP distinct. */
+    private const RULE_SCENARIO_MAX = 200;
+
     public function handle(AlertIngestor $ingestor): int
     {
         if (app()->isProduction()) {
@@ -44,11 +57,12 @@ class SimulateAlerts extends Command
         }
 
         $scenario = (string) $this->argument('scenario');
-        $count = filter_var($this->option('count'), FILTER_VALIDATE_INT);
-        $source = AlertSource::where('is_internal', false)->whereNull('revoked_at')->find($this->option('source'));
+        $countGiven = $this->option('count') !== null;
+        $count = $countGiven ? filter_var($this->option('count'), FILTER_VALIDATE_INT) : 50;
+        $source = $this->activeSource($this->option('source'));
 
-        if (! in_array($scenario, ['brute-force', 'noise'], true)) {
-            $this->error('Scenario must be brute-force or noise.');
+        if (! in_array($scenario, ['brute-force', 'noise', 'malware-server', ...array_keys(self::RULE_SCENARIOS)], true)) {
+            $this->error('Scenario must be brute-force, noise, same-ip, multi-tool, spread or malware-server.');
 
             return self::FAILURE;
         }
@@ -63,8 +77,37 @@ class SimulateAlerts extends Command
             return self::FAILURE;
         }
 
-        $items = $scenario === 'brute-force' ? $this->bruteForce($count) : $this->noise($count);
+        // Each scenario is a list of [source, alerts] batches. Several sources only for multi-tool.
+        $batches = match ($scenario) {
+            'brute-force' => [[$source, $this->bruteForce($count)]],
+            'noise' => [[$source, $this->noise($count)]],
+            'malware-server' => $countGiven && $count !== 1
+                ? $this->refuse('malware-server sends exactly one alert; leave out --count.')
+                : [[$source, [$this->malwareOnServer()]]],
+            default => $this->ruleScenario($scenario, $source, $countGiven ? $count : null),
+        };
+        if ($batches === null) {
+            return self::FAILURE;
+        }
 
+        $created = 0;
+        foreach ($batches as [$batchSource, $items]) {
+            $sent = $this->send($ingestor, $batchSource, $items);
+            if ($sent < 0) {
+                return self::FAILURE;
+            }
+            $created += $sent;
+        }
+
+        $names = implode(' and ', array_unique(array_map(fn ($b) => $b[0]->name, $batches)));
+        $this->info("Created {$created} simulated alerts from {$names}.");
+
+        return self::SUCCESS;
+    }
+
+    /** Check and store one source's alerts; -1 if the generator made an invalid alert. */
+    private function send(AlertIngestor $ingestor, AlertSource $source, array $items): int
+    {
         $created = 0;
         foreach (array_chunk($items, 500) as $chunk) {
             $rows = [];
@@ -73,16 +116,104 @@ class SimulateAlerts extends Command
                 if ($data === null) {
                     $this->error('Generated an invalid alert: '.json_encode($errors));
 
-                    return self::FAILURE;
+                    return -1;
                 }
                 $rows[] = ['data' => $data, 'raw' => json_encode($item, JSON_UNESCAPED_SLASHES)];
             }
             $created += count($ingestor->ingest($source, null, $rows, AlertChannel::Simulator)->createdIds);
         }
 
-        $this->info("Created {$created} simulated alerts from {$source->name}.");
+        return $created;
+    }
 
-        return self::SUCCESS;
+    private function activeSource(mixed $id): ?AlertSource
+    {
+        return AlertSource::where('is_internal', false)->whereNull('revoked_at')->find($id);
+    }
+
+    private function refuse(string $message): null
+    {
+        $this->error($message);
+
+        return null;
+    }
+
+    /**
+     * R1, R3 and R4 demos. The count and timing come from the rule's current settings (FR-4),
+     * so a scenario still forms exactly one incident after an admin changes a threshold or window.
+     * Each scenario steers clear of the other rules: no failed logins (R2), a distinct source IP
+     * per alert where the rule is not R1, one asset where the rule is not R4, nothing critical
+     * and no malware on a server (auto-case).
+     *
+     * @return list<array{0: AlertSource, 1: array}>|null
+     */
+    private function ruleScenario(string $scenario, AlertSource $source, ?int $count): ?array
+    {
+        $code = self::RULE_SCENARIOS[$scenario];
+        $rule = CorrelationRule::where('code', $code)->first();
+        if ($rule === null || ! $rule->enabled) {
+            return $this->refuse("Rule {$code->value} is turned off, so this scenario would group nothing.");
+        }
+
+        $sources = [$source];
+        if ($scenario === 'multi-tool') {
+            // An API source's tool is its name, so a second tool means a second source of the same client.
+            foreach ((array) $this->option('also') as $id) {
+                $other = $this->activeSource($id);
+                if ($other === null || $other->client_id !== $source->client_id || $other->id === $source->id) {
+                    return $this->refuse('--also must be another active source of the same client.');
+                }
+                $sources[$other->id] = $other;
+            }
+            $sources = array_values($sources);
+            if (count($sources) < $rule->threshold) {
+                return $this->refuse("R3 needs {$rule->threshold} different tools: add --also with another source of the same client.");
+            }
+        }
+
+        $count ??= $scenario === 'multi-tool' ? count($sources) : $rule->threshold;
+        if ($count < $rule->threshold || $count > self::RULE_SCENARIO_MAX) {
+            return $this->refuse("--count must be between {$rule->threshold} (the rule threshold) and ".self::RULE_SCENARIO_MAX.'.');
+        }
+
+        // Spread over half the window, ending a minute ago, so every alert sits inside one window.
+        $span = $rule->window_minutes * 30;
+        $start = now()->subSeconds($span + 60);
+        $at = fn (int $i) => $start->copy()->addSeconds(intdiv($span * $i, max(1, $count - 1)));
+
+        $batches = [];
+        for ($i = 0; $i < $count; $i++) {
+            [$batchSource, $item] = match ($scenario) {
+                // R1: one attacker IP probing one web server with different techniques.
+                'same-ip' => [$source, $this->makeAlert(
+                    ['SQL injection attempt', 'Port scan', 'Blocked outbound connection'][$i % 3],
+                    ['web_attack', 'port_scan', 'firewall_block'][$i % 3], 'medium', 'web-01', 'web_application',
+                    '203.0.113.77', '192.0.2.10', [443, null, 4444][$i % 3], $at($i), null)],
+                // R3: different tools see the same host, each from a different address.
+                'multi-tool' => [$sources[$i % count($sources)], $this->makeAlert('Suspicious activity on host', 'web_attack', 'medium',
+                    'fs-02', 'server', $this->distinctIp($i), '192.0.2.20', 445, $at($i), null)],
+                // R4: the same malware on several workstations (not servers: that would open a case at once).
+                'spread' => [$source, $this->makeAlert('Malware detected on workstation', 'malware', 'high',
+                    sprintf('ws-%02d', $i + 1), 'workstation', null, null, null, $at($i), null)],
+            };
+            $batches[$batchSource->id] ??= [$batchSource, []];
+            $batches[$batchSource->id][1][] = $item;
+        }
+
+        return array_values($batches);
+    }
+
+    /** A different RFC 5737 address for each index (up to 762). */
+    private function distinctIp(int $i): string
+    {
+        return DocumentationIp::RANGES[$i % 3].(intdiv($i, 3) + 1);
+    }
+
+    /** Auto-case (FR-5): malware on a server opens an incident and case at once, without any rule. */
+    private function malwareOnServer(): array
+    {
+        return $this->makeAlert('Malware detected on server', 'malware', 'high', 'app-srv-01', 'server',
+            null, null, null, now()->subMinute(), null);
     }
 
     /**

@@ -1,0 +1,273 @@
+
+
+
+ GET|HEAD / .. routes/web.php:19
+ ⇂ web
+ GET|HEAD admin/clients . admin.clients.index › Admin\ClientController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ POST admin/clients . admin.clients.store › Admin\ClientController@store
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ GET|HEAD admin/clients/create admin.clients.create › Admin\ClientController@create
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ PUT admin/clients/{client} admin.clients.update › Admin\ClientController@update
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ POST admin/clients/{client}/deactivate admin.clients.deactivate › Admin\ClientController@deactivate
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ GET|HEAD admin/clients/{client}/edit admin.clients.edit › Admin\ClientController@edit
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ POST admin/clients/{client}/reactivate admin.clients.reactivate › Admin\ClientController@reactivate
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:clients.manage
+ GET|HEAD admin/sources .. sources.index › Admin\AlertSourceController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:sources.manage
+ POST admin/sources .. sources.store › Admin\AlertSourceController@store
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:sources.manage
+ GET|HEAD admin/sources/create sources.create › Admin\AlertSourceController@create
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:sources.manage
+ POST admin/sources/{source}/revoke sources.revoke › Admin\AlertSourceController@revoke
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:sources.manage
+ POST admin/sources/{source}/rotate-key sources.rotate › Admin\AlertSourceController@rotate
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:sources.manage
+ GET|HEAD admin/users .. admin.users.index › Admin\UserController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users .. admin.users.store › Admin\UserController@store
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ GET|HEAD admin/users/create admin.users.create › Admin\UserController@create
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ GET|HEAD admin/users/permissions admin.users.permissions › Admin\UserController@permissions
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ PUT admin/users/{user} admin.users.update › Admin\UserController@update
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users/{user}/deactivate admin.users.deactivate › Admin\UserController@deactivate
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ GET|HEAD admin/users/{user}/edit admin.users.edit › Admin\UserController@edit
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users/{user}/reactivate admin.users.reactivate › Admin\UserController@reactivate
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users/{user}/reset-password admin.users.reset-password › Admin\UserController@resetPassword
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users/{user}/reset-two-factor admin.users.reset-two-factor › Admin\UserController@resetTwoFactor
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ POST admin/users/{user}/unlock admin.users.unlock › Admin\UserController@unlock
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:users.manage
+ GET|HEAD alerts .. alerts.index › AlertController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.view
+ GET|HEAD alerts/upload alerts.upload.create › AlertUploadController@create
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.upload
+ POST alerts/upload .. alerts.upload.store › AlertUploadController@store
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.upload
+ GET|HEAD alerts/{id} .. alerts.show › AlertController@show
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.view
+ POST alerts/{id}/false-positive alerts.false-positive › AlertTriageController@falsePositive
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.triage
+ POST api/v1/alerts . api.alerts.store › Api\AlertIngestController@store
+ ⇂ api
+ ⇂ throttle:alert-api-ip
+ ⇂ source.key
+ ⇂ throttle:alert-api-source
+ GET|HEAD audit .. audit.index › AuditLogController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:audit.view
+ GET|HEAD audit/export .. audit.export › AuditLogController@export
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:audit.export
+ GET|HEAD clients/{id} .. clients.show › ClientController@show
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ GET|HEAD dashboard .. dashboard › DashboardController
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ GET|HEAD incidents/{id} .. incidents.show › IncidentController@show
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.view
+ POST incidents/{id}/merge .. incidents.merge › IncidentController@merge
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.triage
+ POST incidents/{id}/move .. incidents.move › IncidentController@move
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.triage
+ POST incidents/{id}/split .. incidents.split › IncidentController@split
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:alerts.triage
+ GET|HEAD rules .. rules.index › CorrelationRuleController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ GET|HEAD rules/history .. rules.history › CorrelationRuleController@history
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ GET|HEAD rules/whitelist .. rules.whitelist › WhitelistController@index
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ POST rules/whitelist rules.whitelist.store › WhitelistController@store
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ POST rules/whitelist/{id}/remove rules.whitelist.remove › WhitelistController@remove
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ PUT rules/{code} .. rules.update › CorrelationRuleController@update
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ POST rules/{code}/toggle rules.toggle › CorrelationRuleController@toggle
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+ ⇂ security.setup
+ ⇂ can:rules.manage
+ GET|HEAD security .. security.edit › SecurityController@edit
+ ⇂ web
+ ⇂ auth
+ ⇂ account.usable
+
+ Showing [46] routes
+

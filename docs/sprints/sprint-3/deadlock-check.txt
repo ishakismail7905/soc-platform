@@ -1,0 +1,65 @@
+Sprint 3 final review finding F2: correlation could deadlock with any other activity-log write for the same client.
+Two separate PHP processes (A and B) against the MySQL `testing` database, run on 3 December 2026 (MYT).
+Setup per round: a fresh fictional client with one alert source and 350 New alerts from 198.51.100.9 in
+the last 14 minutes (so A's correlation takes long enough to overlap).
+A: ingests one more alert from that IP through AlertIngestor::ingest (store, commit, then correlate: R1
+   groups all 351 alerts into one incident and writes INCIDENT_CREATED).
+B: starts a moment later and logs an API rejection for the same client (AlertIngestor::rejected,
+   an ALERT_REJECTED audit row carrying that client_id).
+
+Old pattern (INCIDENT_CREATED written inside the correlation transaction, B started 0.7 s after A):
+== before round 1: setup client 56 source 5 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 1495 status linked incident 45 took 2.09
+B: FAILED SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction (Connection: mysql, Host: mysql, Port:
+== before round 2: setup client 57 source 6 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 1846 status linked incident 46 took 2.16
+B: FAILED SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction (Connection: mysql, Host: mysql, Port:
+
+New pattern (audit rows written after the transaction that holds the client lock commits):
+== after round 1: setup client 234 source 68 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 2795 status linked incident 122 took 0.59
+B: rejection logged, took 0.02
+== after round 2: setup client 235 source 69 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 3146 status linked incident 123 took 0.59
+B: rejection logged, took 0.02
+== after round 3: setup client 236 source 70 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 3497 status linked incident 124 took 0.59
+B: rejection logged, took 0.02
+== after (B starts 0.2 s after A): setup client 237 source 71 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 3848 status linked incident 125 took 0.59
+B: rejection logged, took 0.38
+== after (B starts 0.3 s after A): setup client 238 source 72 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 4199 status linked incident 126 took 0.6
+B: rejection logged, took 0.29
+== after (B starts 0.4 s after A): setup client 239 source 73 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 4550 status linked incident 127 took 0.59
+B: rejection logged, took 0.19
+== after (B starts 0.5 s after A): setup client 240 source 74 (350 alerts from 198.51.100.9 in the last 14 minutes)
+A: alert 4901 status linked incident 128 took 0.6
+B: rejection logged, took 0.09
+
+Audit rows afterwards (each incident above has its INCIDENT_CREATED row, each B its ALERT_REJECTED row):
+INC-122 INCIDENT_CREATED row 459 alerts 351
+INC-123 INCIDENT_CREATED row 461 alerts 351
+INC-124 INCIDENT_CREATED row 463 alerts 351
+INC-125 INCIDENT_CREATED row 466 alerts 351
+INC-126 INCIDENT_CREATED row 468 alerts 351
+INC-127 INCIDENT_CREATED row 470 alerts 351
+INC-128 INCIDENT_CREATED row 472 alerts 351
+ALERT_REJECTED rows for clients 234-240: 7
+
+The first three "after" rounds keep the original 0.7 s offset, but A now finishes in 0.6 s (finding F1),
+so B was also started 0.2 to 0.5 s after A: B then waits for A's client lock (0.38 s at 0.2 s, less as
+the offset grows) and completes, which shows the two really overlapped.
+
+Why: ActivityLogger locks the newest activity_logs row (FOR UPDATE, for the hash chain) and then inserts
+a row whose client_id foreign key takes a shared lock on that client's row. The correlation engine held an
+exclusive lock on the client row and then asked for the log row lock; B held the log row lock and asked
+for the client row. Each waited on the other, InnoDB killed B (error 1213) and the rejection was never
+logged. Now the engine, triage (false positive) and split/move/merge write their audit rows only after
+their transaction commits (IncidentService::logAfterCommit, DB::afterCommit), so the client lock is always
+released before the log lock is taken. The correlation transaction is also retried up to three times on a
+deadlock, so a victim is correlated rather than left New.
+Regression tests: CorrelationHardeningTest::test_correlation_and_triage_write_audit_rows_after_releasing_the_client_lock
+and ::test_split_move_and_merge_write_audit_rows_after_releasing_the_client_lock (RED: audit row written at
+transaction depth 2; GREEN: depth 1, the test's own transaction).

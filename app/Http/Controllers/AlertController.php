@@ -6,6 +6,7 @@ use App\Enums\AlertSeverity;
 use App\Http\Requests\AlertFilterRequest;
 use App\Models\Alert;
 use App\Models\Client;
+use App\Support\ProcessingTrace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,8 +25,9 @@ class AlertController extends Controller
 
         $base = $this->filtered(Alert::visibleTo($user), $filters);
 
+        // Each tab after "all" is one alert status (wireframe 05).
         $alerts = (clone $base)
-            ->when($tab === 'new', fn (Builder $q) => $q->where('status', 'new'))
+            ->when($tab !== 'all', fn (Builder $q) => $q->where('status', $tab))
             ->with('client')
             ->orderByDesc('received_at')->orderByDesc('id')
             ->paginate(25)->withQueryString();
@@ -34,7 +36,10 @@ class AlertController extends Controller
             'alerts' => $alerts,
             'filters' => $filters,
             'tab' => $tab,
-            'counts' => ['all' => (clone $base)->count(), 'new' => (clone $base)->where('status', 'new')->count()],
+            'counts' => ['all' => (clone $base)->count()] + (clone $base)
+                ->whereIn('status', ['new', 'suppressed', 'false_positive'])
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all()
+                + ['new' => 0, 'suppressed' => 0, 'false_positive' => 0],
             'clients' => Client::visibleTo($user)->orderBy('name')->get(),
             'tools' => Alert::visibleTo($user)->distinct()->orderBy('source_tool')->pluck('source_tool'),
             'severities' => AlertSeverity::cases(),
@@ -47,9 +52,11 @@ class AlertController extends Controller
     {
         abort_unless(ctype_digit($id), 403);
 
-        $alert = Alert::visibleTo($request->user())->with(['client', 'source'])->find($id) ?? abort(403);
+        $alert = Alert::visibleTo($request->user())
+            ->with(['client', 'source', 'whitelistEntry', 'triagedBy', 'incident.incidentCase'])
+            ->find($id) ?? abort(403);
 
-        return view('alerts.show', ['alert' => $alert]);
+        return view('alerts.show', ['alert' => $alert, 'trace' => ProcessingTrace::for($alert)]);
     }
 
     private function filtered(Builder $query, array $f): Builder

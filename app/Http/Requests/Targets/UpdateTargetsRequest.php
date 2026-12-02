@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Requests\Targets;
+
+use App\Enums\AlertSeverity;
+use App\Http\Requests\Rules\ReasonRules;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
+/** The four default targets (wireframe 13 "Save targets") plus the reason for the change. */
+class UpdateTargetsRequest extends FormRequest
+{
+    use ReasonRules, TargetRules;
+
+    public function authorize(): bool
+    {
+        return true; // the route checks targets.manage
+    }
+
+    public function rules(): array
+    {
+        $rules = ['targets' => ['required', 'array:'.implode(',', array_column(AlertSeverity::cases(), 'value'))]];
+        foreach (AlertSeverity::cases() as $severity) {
+            $rules["targets.{$severity->value}"] = ['required', 'array'];
+            $rules += $this->pairRules("targets.{$severity->value}.");
+        }
+
+        return [...$rules, ...$this->reasonRules()];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            foreach (AlertSeverity::cases() as $severity) {
+                $this->checkPair($validator, "targets.{$severity->value}.", $severity->label());
+            }
+        }];
+    }
+}

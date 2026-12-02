@@ -4,9 +4,12 @@ namespace Tests\Feature\Alerts;
 
 use App\Enums\AlertChannel;
 use App\Enums\AlertEventType;
+use App\Enums\RuleCode;
 use App\Models\Alert;
 use App\Models\AlertSource;
 use App\Models\Client;
+use App\Models\CorrelationRule;
+use App\Models\Incident;
 use App\Support\DocumentationIp;
 use Tests\TestCase;
 
@@ -91,6 +94,103 @@ class SimulateAlertsTest extends TestCase
         $this->artisan('soc:simulate-alerts', ['scenario' => 'noise', '--source' => $this->source->id, '--count' => 0])->assertFailed();
         $this->artisan('soc:simulate-alerts', ['scenario' => 'noise', '--source' => $this->source->id, '--count' => 10001])->assertFailed();
         $this->artisan('soc:simulate-alerts', ['scenario' => 'ransomware', '--source' => $this->source->id])->assertFailed();
+
+        $this->assertSame(0, Alert::count());
+    }
+
+    /**
+     * Sprint 3: one scenario per rule. On an otherwise quiet client each one builds exactly
+     * one incident, with its case, by the expected rule, and every alert it sent is in it.
+     */
+    private function assertOneIncident(RuleCode $rule, int $alerts): Incident
+    {
+        $incident = Incident::sole();
+        $this->assertSame($rule, $incident->rule);
+        $this->assertSame($this->source->client_id, $incident->client_id);
+        $this->assertNotNull($incident->incidentCase);
+        $this->assertSame($alerts, Alert::count());
+        $this->assertSame($alerts, $incident->alerts()->count(), 'every simulated alert joined the incident');
+        foreach (Alert::all() as $alert) {
+            foreach ([$alert->source_ip, $alert->destination_ip] as $ip) {
+                $this->assertTrue($ip === null || DocumentationIp::contains($ip), "{$ip} is not an RFC 5737 address");
+            }
+        }
+
+        return $incident;
+    }
+
+    public function test_same_ip_scenario_builds_one_r1_incident(): void
+    {
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'same-ip', '--source' => $this->source->id])->assertSuccessful();
+
+        $this->assertOneIncident(RuleCode::R1, 2);
+        $this->assertCount(1, Alert::pluck('source_ip')->unique());
+    }
+
+    public function test_rule_scenarios_follow_the_rule_settings(): void
+    {
+        CorrelationRule::where('code', 'R1')->update(['threshold' => 4, 'window_minutes' => 5]);
+
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'same-ip', '--source' => $this->source->id])->assertSuccessful();
+
+        $this->assertOneIncident(RuleCode::R1, 4);
+        $times = Alert::pluck('detected_at');
+        $this->assertLessThan(5 * 60, $times->min()->diffInSeconds($times->max()), 'all inside the 5-minute window');
+    }
+
+    public function test_multi_tool_scenario_builds_one_r3_incident_from_two_sources(): void
+    {
+        // For API sources the tool is the source's name, so a second tool means a second source of the same client.
+        $edr = AlertSource::factory()->create(['client_id' => $this->source->client_id, 'name' => 'EDR-01']);
+
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'multi-tool', '--source' => $this->source->id, '--also' => [$edr->id]])
+            ->assertSuccessful();
+
+        $this->assertOneIncident(RuleCode::R3, 2);
+        $this->assertEqualsCanonicalizing(['VPN-GW', 'EDR-01'], Alert::pluck('source_tool')->all());
+        $this->assertCount(1, Alert::pluck('asset')->unique());
+    }
+
+    public function test_multi_tool_refuses_a_missing_or_foreign_second_source(): void
+    {
+        $foreign = AlertSource::factory()->create(['name' => 'EDR-X']); // another client
+
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'multi-tool', '--source' => $this->source->id])->assertFailed();
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'multi-tool', '--source' => $this->source->id, '--also' => [$foreign->id]])
+            ->assertFailed();
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'multi-tool', '--source' => $this->source->id, '--also' => [$this->source->id]])
+            ->assertFailed();
+
+        $this->assertSame(0, Alert::count());
+    }
+
+    public function test_spread_scenario_builds_one_r4_incident(): void
+    {
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'spread', '--source' => $this->source->id])->assertSuccessful();
+
+        $this->assertOneIncident(RuleCode::R4, 3);
+        $this->assertCount(1, Alert::pluck('event_type')->unique());
+        $this->assertCount(3, Alert::pluck('asset')->unique());
+    }
+
+    public function test_malware_server_scenario_opens_a_case_at_once(): void
+    {
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'malware-server', '--source' => $this->source->id])->assertSuccessful();
+
+        $incident = $this->assertOneIncident(RuleCode::Auto, 1);
+        $alert = Alert::sole();
+        $this->assertSame(AlertEventType::Malware, $alert->event_type);
+        $this->assertSame('server', $alert->asset_type->value);
+        $this->assertSame($incident->id, $alert->incident_id);
+    }
+
+    public function test_rule_scenario_refuses_a_rule_that_is_off_or_too_few_alerts(): void
+    {
+        CorrelationRule::where('code', 'R4')->update(['enabled' => false]);
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'spread', '--source' => $this->source->id])->assertFailed();
+
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'same-ip', '--source' => $this->source->id, '--count' => 1])->assertFailed();
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'malware-server', '--source' => $this->source->id, '--count' => 2])->assertFailed();
 
         $this->assertSame(0, Alert::count());
     }

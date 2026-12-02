@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\ActivityLog;
+use App\Models\CaseEvidence;
+use App\Models\CaseNote;
+use App\Models\Incident;
+use App\Models\IncidentCase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * The investigation timeline (wireframe 11) and the case audit trail tab (FR-7, FR-10).
+ *
+ * The timeline merges the notes, the evidence files and the activity-log rows about the case
+ * (CASE_*, and later TARGET_*) and its incident (INCIDENT_*, ALERTS_MOVED), newest first. The
+ * "note added" and "evidence added" log rows are left out of the timeline because the note or
+ * file itself is shown; they stay in the audit trail, which is the case's own hash-chained rows.
+ */
+final class CaseTimeline
+{
+    /** @return Collection<int, array{at: Carbon, text: string, who: string}> */
+    public static function for(IncidentCase $case): Collection
+    {
+        $entries = collect();
+
+        foreach ($case->notes()->with('user:id,name')->get() as $note) {
+            /** @var CaseNote $note */
+            $entries->push(self::entry($note->created_at, $note->kind->label().': '.$note->body, $note->user?->name, 0));
+        }
+        foreach ($case->evidence()->with('user:id,name')->get() as $file) {
+            /** @var CaseEvidence $file */
+            $entries->push(self::entry($file->created_at, 'Evidence attached: '.$file->original_name, $file->user?->name, 0));
+        }
+
+        $logs = ActivityLog::with('user:id,name')
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)
+                    ->whereNotIn('event', [AuditEvent::CASE_NOTE_ADDED, AuditEvent::CASE_EVIDENCE_ADDED]))
+                ->orWhere(fn ($q) => $q->where('subject_type', (new Incident)->getMorphClass())->where('subject_id', $case->incident_id)))
+            ->get();
+        foreach ($logs as $log) {
+            $entries->push(self::entry($log->occurred_at, self::describe($log), $log->user?->name, $log->id));
+        }
+
+        // A case opened by a split has no INCIDENT_CREATED row of its own.
+        if (! $logs->contains('event', AuditEvent::INCIDENT_CREATED)) {
+            $entries->push(self::entry($case->opened_at, 'Case opened', null, -1));
+        }
+
+        return $entries->sortBy([['at', 'desc'], ['seq', 'desc']])->values();
+    }
+
+    /** @return Collection<int, ActivityLog> the case's own audit rows, oldest first */
+    public static function auditTrail(IncidentCase $case): Collection
+    {
+        return ActivityLog::with('user:id,name')
+            ->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)
+            ->orderBy('id')->get();
+    }
+
+    private static function entry(Carbon $at, string $text, ?string $who, int $seq): array
+    {
+        return ['at' => $at, 'text' => $text, 'who' => $who ?? 'System', 'seq' => $seq];
+    }
+
+    private static function describe(ActivityLog $log): string
+    {
+        $p = $log->properties ?? [];
+
+        return match ($log->event) {
+            AuditEvent::INCIDENT_CREATED => 'Case opened; '
+                .collect($p['alerts'] ?? [])->map(fn ($id) => 'ALR-'.$id)->join(', ').' linked; severity '
+                .ucfirst((string) ($p['severity'] ?? '')),
+            AuditEvent::CASE_ASSIGN => ($p['assigned_to']['from'] ?? null)
+                ? "Reassigned from {$p['assigned_to']['from']} to {$p['assigned_to']['to']} by ".($log->user?->name ?? 'System')
+                : 'Assigned to '.($p['assigned_to']['to'] ?? '?').' by '.($log->user?->name ?? 'System'),
+            AuditEvent::CASE_ACKNOWLEDGED => 'Acknowledged; status Open → In Progress'
+                .(($p['ack_flag'] ?? null) === 'breached' ? ' (after the acknowledgement target)' : ''),
+            AuditEvent::CASE_CLIENT_DATA_FLAGGED => 'Client data involved: '.(($p['client_data_involved']['to'] ?? false) ? 'Yes' : 'No'),
+            AuditEvent::CASE_RESOLVED => 'Resolved; status In Progress → Resolved',
+            default => ucfirst(strtolower(str_replace('_', ' ', $log->event))).': '.AuditDetail::summarise($log),
+        };
+    }
+}

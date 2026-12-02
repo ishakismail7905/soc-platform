@@ -6,6 +6,7 @@ use App\Enums\AlertChannel;
 use App\Enums\AlertEventType;
 use App\Enums\AlertSeverity;
 use App\Enums\AssetType;
+use App\Enums\RuleCode;
 use App\Models\Concerns\ScopedToClient;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,8 @@ class Alert extends Model
 
     // Descriptive fields only. client_id, alert_source_id, channel, source_tool, raw_payload,
     // raw_hash and the reported values are set by the ingestion service with forceFill.
+    // The correlation and triage columns (incident_id, correlation_rule, whitelist_entry_id,
+    // triage_reason, triaged_by, triaged_at) are set by the Sprint 3 services the same way.
     protected $fillable = [
         'external_id', 'severity', 'title', 'description', 'event_type', 'category',
         'asset', 'asset_type', 'source_ip', 'destination_ip', 'destination_port', 'username', 'detected_at',
@@ -36,6 +39,8 @@ class Alert extends Model
             'destination_port' => 'integer',
             'detected_at' => 'datetime',
             'received_at' => 'datetime',
+            'correlation_rule' => RuleCode::class,
+            'triaged_at' => 'datetime',
         ];
     }
 
@@ -47,6 +52,22 @@ class Alert extends Model
     public function source(): BelongsTo
     {
         return $this->belongsTo(AlertSource::class, 'alert_source_id');
+    }
+
+    public function incident(): BelongsTo
+    {
+        return $this->belongsTo(Incident::class);
+    }
+
+    /** The entry that suppressed this alert at ingestion, if any. */
+    public function whitelistEntry(): BelongsTo
+    {
+        return $this->belongsTo(WhitelistEntry::class);
+    }
+
+    public function triagedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'triaged_by');
     }
 
     /** The ID shown on wireframes 05 and 06. */

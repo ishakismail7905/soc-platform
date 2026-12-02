@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** DRAFT v1, 3 December 2026. Written before the Sprint 1/2 client demo; revise after the demo feedback (Task 0). Checked against the FYP1 report (Table 3.1 FR-3 to FR-6, Table 3.2, Table 3.7, Section 3.5.3.1) and wireframes 05, 06, 07 and 08. Not agreed yet.
+**Status:** v1, 3 December 2026, being built. Ishak asked for the whole system to be built before the demo and the manual tests, so decisions D-1 to D-5 use the proposed defaults until he confirms or changes them, and demo feedback is folded in afterwards. Checked against the FYP1 report (Table 3.1 FR-3 to FR-6, Table 3.2, Table 3.7, Section 3.5.3.1) and wireframes 05, 06, 07 and 08.
 
 **Goal:** Turn the alert stream into incidents: rules R1 to R4 with editable thresholds, an IP whitelist that suppresses alerts, automatic incident-and-case creation (Critical alerts and malware on a server at once, no duplicate cases), the highest-severity rule with the brute-force escalation, and the analyst tools to mark false positives and to merge, split or move alerts between incidents. The platform also watches its own audit log for password spraying, leaked passwords and IDOR probing.
 
@@ -55,11 +55,11 @@ Build constraints:
 
 ---
 
-### Task 0: Inputs before building (Ishak)
+### Task 0: Inputs (deferred by Ishak's instruction)
 
-- [ ] **Step 1:** Record the demo feedback in both sprint reviews (section 9). Items marked "Sprint 3" become tasks here.
-- [ ] **Step 2:** Confirm or change D-1 to D-5 above.
-- [ ] **Step 3:** Ishak runs `git tag sprint-1 <commit>` and `git tag sprint-2`, then `git push --follow-tags`.
+- [ ] **Step 1 (after the system is complete):** Record the demo feedback in the sprint reviews (section 9) and plan any changes.
+- [x] **Step 2:** D-1 to D-5 use the proposed defaults; Ishak confirms or changes them at the end.
+- [ ] **Step 3 (Ishak):** tags `sprint-1`, `sprint-2` with `git push --follow-tags`.
 
 ### Task 1: Data model for rules, whitelist, incidents and cases
 

@@ -4,11 +4,17 @@ use App\Http\Controllers\Admin\AlertSourceController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AlertTriageController;
 use App\Http\Controllers\AlertUploadController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\CaseController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CorrelationRuleController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\ResponseTargetController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\WhitelistController;
 use Illuminate\Support\Facades\Route;
 
 // No public home page: guests go to sign-in, signed-in users to their dashboard.
@@ -69,6 +75,23 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
             Route::get('/alerts/{id}', [AlertController::class, 'show'])->name('alerts.show');
         });
 
+        // Analyst triage on an alert (wireframe 06, FR-6). Table 3.7: SOC Analyst, plus IT Manager and Super Admin.
+        Route::post('/alerts/{id}/false-positive', [AlertTriageController::class, 'falsePositive'])
+            ->middleware('can:alerts.triage')->name('alerts.false-positive');
+
+        // Merge or Split (wireframe 07, FR-6). Viewing follows alerts.view; changes need alerts.triage.
+        Route::get('/incidents/{id}', [IncidentController::class, 'show'])->middleware('can:alerts.view')->name('incidents.show');
+        Route::middleware('can:alerts.triage')->controller(IncidentController::class)->group(function () {
+            Route::post('/incidents/{id}/split', 'split')->name('incidents.split');
+            Route::post('/incidents/{id}/move', 'move')->name('incidents.move');
+            Route::post('/incidents/{id}/merge', 'merge')->name('incidents.merge');
+        });
+
+        // Incident Cases / My Cases (wireframe 10), FR-8. Viewing needs cases.view and is scoped per client;
+        // assigning needs cases.assign (IT Manager) and passes the case policy as well.
+        Route::get('/cases', [CaseController::class, 'index'])->middleware('can:cases.view')->name('cases.index');
+        Route::post('/cases/{id}/assign', [CaseController::class, 'assign'])->middleware('can:cases.assign')->name('cases.assign');
+
         // Alert Sources & Ingestion (wireframe 09). Super Admin only: Table 3.2 sources.manage.
         // Keys can be rotated or revoked; sources are never deleted (their alerts stay linked).
         Route::middleware('can:sources.manage')->prefix('admin/sources')->name('sources.')
@@ -78,6 +101,28 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
                 Route::post('/', 'store')->name('store');
                 Route::post('/{source}/rotate-key', 'rotate')->name('rotate');
                 Route::post('/{source}/revoke', 'revoke')->name('revoke');
+            });
+
+        // Correlation Rules and Whitelist (wireframe 08). Table 3.7: Super Admin and IT Manager (rules.manage).
+        // Changes are POST/PUT with a reason; whitelist entries are removed with a flag, never deleted.
+        Route::middleware('can:rules.manage')->prefix('rules')->name('rules.')->group(function () {
+            Route::get('/', [CorrelationRuleController::class, 'index'])->name('index');
+            Route::get('/history', [CorrelationRuleController::class, 'history'])->name('history');
+            Route::get('/whitelist', [WhitelistController::class, 'index'])->name('whitelist');
+            Route::post('/whitelist', [WhitelistController::class, 'store'])->name('whitelist.store');
+            Route::post('/whitelist/{id}/remove', [WhitelistController::class, 'remove'])->name('whitelist.remove');
+            Route::put('/{code}', [CorrelationRuleController::class, 'update'])->whereIn('code', ['R1', 'R2', 'R3', 'R4'])->name('update');
+            Route::post('/{code}/toggle', [CorrelationRuleController::class, 'toggle'])->whereIn('code', ['R1', 'R2', 'R3', 'R4'])->name('toggle');
+        });
+
+        // Response Targets (wireframe 13), FR-9. Super Admin only (targets.manage). Overrides are
+        // removed with a POST and a reason; the activity log keeps the old values.
+        Route::middleware('can:targets.manage')->prefix('admin/targets')->name('targets.')
+            ->controller(ResponseTargetController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::put('/', 'update')->name('update');
+                Route::post('/overrides', 'storeOverride')->name('overrides.store');
+                Route::post('/overrides/{id}/remove', 'removeOverride')->name('overrides.remove');
             });
 
         // Activity log (wireframe 15). Read-only: GET only, no route edits or deletes a row.

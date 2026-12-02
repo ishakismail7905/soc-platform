@@ -22,7 +22,7 @@ class AlertFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab' => ['nullable', Rule::in(['all', 'new'])],
+            'tab' => ['nullable', Rule::in(['all', 'new', 'suppressed', 'false_positive'])],
             'q' => ['nullable', 'string', 'max:100'],
             // Only clients this user may see: a filter cannot become a way round FR-14.
             'client_id' => ['nullable', 'integer', Rule::in(Client::visibleTo($this->user())->pluck('id')->all())],

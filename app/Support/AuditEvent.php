@@ -66,6 +66,52 @@ final class AuditEvent
 
     public const ALERTS_UPLOADED = 'ALERTS_UPLOADED';
 
+    // Sprint 3: correlation rules, whitelist and analyst triage (FR-3 to FR-6)
+    public const RULE_UPDATE = 'RULE_UPDATE';
+
+    public const WHITELIST_ADDED = 'WHITELIST_ADDED';
+
+    public const WHITELIST_REMOVED = 'WHITELIST_REMOVED';
+
+    public const INCIDENT_CREATED = 'INCIDENT_CREATED';
+
+    public const ALERT_FALSE_POSITIVE = 'ALERT_FALSE_POSITIVE';
+
+    public const INCIDENT_SPLIT = 'INCIDENT_SPLIT';
+
+    public const ALERTS_MOVED = 'ALERTS_MOVED';
+
+    public const INCIDENT_MERGED = 'INCIDENT_MERGED';
+
+    // Sprint 4: case management and response targets (FR-7 to FR-10)
+    public const CASE_ASSIGN = 'CASE_ASSIGN';
+
+    public const CASE_ACKNOWLEDGED = 'CASE_ACKNOWLEDGED';
+
+    public const CASE_NOTE_ADDED = 'CASE_NOTE_ADDED';
+
+    public const CASE_EVIDENCE_ADDED = 'CASE_EVIDENCE_ADDED';
+
+    public const CASE_CLIENT_DATA_FLAGGED = 'CASE_CLIENT_DATA_FLAGGED';
+
+    public const CASE_RESOLVED = 'CASE_RESOLVED';
+
+    public const CASE_RETURNED = 'CASE_RETURNED';
+
+    public const CASE_CLOSED = 'CASE_CLOSED';
+
+    public const CASE_REOPENED = 'CASE_REOPENED';
+
+    public const CASE_SEVERITY_CHANGED = 'CASE_SEVERITY_CHANGED';
+
+    public const CASE_CLIENT_NOTIFIED = 'CASE_CLIENT_NOTIFIED';
+
+    public const TARGET_NEAR = 'TARGET_NEAR';
+
+    public const TARGET_BREACH = 'TARGET_BREACH';
+
+    public const TARGETS_UPDATED = 'TARGETS_UPDATED';
+
     /** Every event code, for the activity-log filter and its validation. @return list<string> */
     public static function all(): array
     {

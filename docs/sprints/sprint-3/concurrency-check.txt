@@ -1,0 +1,83 @@
+Sprint 3 Review Focus 2: two alerts for one client arriving at the same moment must give one incident, not two.
+Run on 3 December 2026 (MYT) by the implementing agent, against the MySQL `testing` database.
+
+Method
+Each round creates a fresh fictional client (alerts cannot be deleted, so every round has its own client
+and its own RFC 5737 source IP and asset names, and does not depend on an empty table).
+Two separate PHP processes (A and B: `./vendor/bin/sail artisan tinker --execute=...` started in the
+background, each switched to the testing database with
+config(["database.connections.mysql.database"=>"testing"]); DB::purge("mysql");) wait for the same
+wall-clock second (time_sleep_until), then each sends one alert through AlertIngestor::ingest, the real
+ingestion path, which stores the alert, commits, and then runs CorrelationEngine::process.
+Both alerts: same client, same source IP, same detected time, different asset and tool, so only rule R1
+(same source IP, 2 alerts in 15 minutes) can group them. Expected: exactly one incident with both alerts
+and one case. Each process prints its alert's status right after its own call returns; the last lines of
+each round are read afterwards by a third process. Any error that correlation reports is printed.
+
+Control: the same, with the first step of the engine (locking the client row) removed, through a
+throwaway subclass bound in the container for that process only.
+
+Control (client lock removed):
+  == control (client lock removed) round 1, client 200
+  B: started 1796238553.000, alert ALR-764 stored, status linked, incident INC-87, took 0.037 s
+  A: correlation FAILED and was reported: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try r
+  A: started 1796238553.000, alert ALR-765 stored, status new, incident none, took 0.029 s
+  INC-87 rule R1 severity medium status open case CASE-87 alerts ALR-764,ALR-765
+  incidents for this client: 1
+  cases for this client: 1
+  == control (client lock removed) round 2, client 201
+  B: correlation FAILED and was reported: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try r
+  B: started 1796238564.000, alert ALR-767 stored, status new, incident none, took 0.030 s
+  A: started 1796238564.000, alert ALR-766 stored, status linked, incident INC-89, took 0.037 s
+  INC-89 rule R1 severity medium status open case CASE-89 alerts ALR-766,ALR-767
+  incidents for this client: 1
+  cases for this client: 1
+  == control (client lock removed) round 3, client 202
+  B: correlation FAILED and was reported: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try r
+  B: started 1796238575.000, alert ALR-768 stored, status new, incident none, took 0.028 s
+  A: started 1796238575.000, alert ALR-769 stored, status linked, incident INC-91, took 0.037 s
+  INC-91 rule R1 severity medium status open case CASE-91 alerts ALR-768,ALR-769
+  incidents for this client: 1
+  cases for this client: 1
+
+Engine as built (client row locked first):
+  == engine as built (client lock) round 1, client 203
+  B: started 1796238586.000, alert ALR-771 stored, status linked, incident INC-93, took 0.039 s
+  A: started 1796238586.000, alert ALR-770 stored, status linked, incident INC-93, took 0.041 s
+  INC-93 rule R1 severity medium status open case CASE-93 alerts ALR-770,ALR-771
+  incidents for this client: 1
+  cases for this client: 1
+  == engine as built (client lock) round 2, client 204
+  B: started 1796238597.000, alert ALR-773 stored, status linked, incident INC-94, took 0.041 s
+  A: started 1796238597.000, alert ALR-772 stored, status linked, incident INC-94, took 0.042 s
+  INC-94 rule R1 severity medium status open case CASE-94 alerts ALR-772,ALR-773
+  incidents for this client: 1
+  cases for this client: 1
+  == engine as built (client lock) round 3, client 205
+  A: started 1796238608.000, alert ALR-774 stored, status linked, incident INC-95, took 0.042 s
+  B: started 1796238608.000, alert ALR-775 stored, status linked, incident INC-95, took 0.043 s
+  INC-95 rule R1 severity medium status open case CASE-95 alerts ALR-774,ALR-775
+  incidents for this client: 1
+  cases for this client: 1
+
+Result
+With the client lock: three rounds, one incident and one case each, both alerts linked, no errors.
+The process that got the lock second waited for the first to commit, then saw its own alert already
+linked (or saw both alerts and grouped them), so it never built a second incident.
+
+Without it: every round, both processes read "two new alerts, no incident" at the same time and both
+tried to open an incident. InnoDB detected the clash on the alert rows (error 1213) and rolled one of
+them back, so the final data still held one incident here (incident ids 88, 90 and 92 went to the
+rolled-back attempts; the losing process printed "new" because it read its alert before the winner
+committed), but one process's correlation failed every time. That outcome depended on both attempts
+happening to update the same alert rows; when two attempts touch different rows, nothing would stop
+both incidents from being kept. Locking the client row first removes the race instead
+of relying on a deadlock to break it.
+
+Why: correlation reads which alerts already exist and then writes an incident. Two transactions doing
+that at once each read the state before the other's write. Locking the client's row (or, for platform
+alerts with no client, the internal SOC Platform source row) as the very first statement makes
+correlation for one client run one alert at a time; other clients are not blocked. The lock is taken
+after the ingestion transaction has committed, so it cannot cause the Sprint 2 I-1 deadlock.
+Covered by test_correlation_locks_the_client_first (the lock is the first query) in
+tests/Feature/Correlation/CorrelationEngineTest.php.

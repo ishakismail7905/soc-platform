@@ -1,0 +1,27 @@
+Sprint 3 final review finding F1: correlation slowed down quadratically with the number of related alerts.
+Run on 3 December 2026 (MYT) by the implementing agent, against the MySQL `testing` database.
+
+Method (script kept with the review notes, not in the repo)
+For n = 100, 300 and 600: a fresh fictional client; n stored alerts from one source IP (198.51.100.9),
+one second apart, all New, each on its own asset with event type "other". Then:
+  first  = time for CorrelationEngine::process on alert n+1 (R1 matches and groups the whole set);
+  next   = time for process on alert n+2 (the same scan continuing that incident).
+Times are per alert, inside the engine's transaction, i.e. while the client lock is held.
+
+Before (busiestSpan rebuilt every candidate span from scratch: O(n^2) per alert):
+n=300 first(group all) 1.56s next(continuing) 1.3s status linked
+n=600 first(group all) 5.63s next(continuing) 5.04s status linked
+
+After (one two-pointer pass over the time-sorted related alerts, distinct-key counts for R3/R4;
+related set capped at the 500 alerts nearest in detected time):
+n=100 first(group all) 0.16s next(continuing) 0.06s status linked
+n=300 first(group all) 0.46s next(continuing) 0.2s status linked
+n=600 first(group all) 0.82s next(continuing) 0.35s status linked
+
+What is left in "first" is mostly linking the alerts to the new incident, one UPDATE each
+(at n=600 the cap means 500 related alerts are grouped, not 600).
+
+Regression guard in the suite: CorrelationHardeningTest::
+test_performance_guard_alert_with_600_related_alerts_correlates_quickly
+(RED before the fix: "Failed asserting that 5.651930809020996 is less than 1.5"; GREEN after).
+All 17 CorrelationEngineTest tests pass unchanged against the new span code.

@@ -22,7 +22,9 @@
                         'Event type / category' => $alert->event_type->label().($alert->category ? ' · '.$alert->category : ''),
                         'Username' => $alert->username ?? '—',
                         'Description' => $alert->description ?? '—',
-                    ])
+                    ] + ($alert->triage_reason !== null ? [
+                        'False positive reason' => $alert->triage_reason.' ('.($alert->triagedBy?->name ?? 'unknown').', '.$alert->triaged_at?->format('d M Y H:i').' MYT)',
+                    ] : []))
                     @foreach ($rows as $label => $value)
                         <div class="row py-2 border-bottom">
                             <dt class="col-sm-4 fw-normal text-body-secondary">{{ $label }}</dt>
@@ -57,20 +59,50 @@
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
                 <h2 class="h6 fw-bold mb-3">Processing trace (Figure 3.26)</h2>
-                @php($first = match ($alert->channel->value) {
-                    'api' => ['API key valid and within rate limit?', 'Yes'],
-                    'upload' => ['Uploaded file accepted (CSV / JSON, IT Manager or Super Admin)?', 'Yes'],
-                    'system' => ['Platform security event from the internal source?', 'Yes'],
-                    default => ['Simulated alert from a registered source?', 'Yes'],
-                })
                 <ul class="list-unstyled small mb-0">
-                    @foreach ([$first, ['All required fields present and well-formed?', 'Yes'], ['Normalised to MYT, severity, client and asset', 'Done']] as [$step, $answer])
-                        <li class="d-flex py-1"><span class="me-auto">● {{ $step }}</span><strong>{{ $answer }}</strong></li>
+                    @foreach ($trace as [$step, $answer])
+                        <li class="d-flex gap-3 py-1"><span class="me-auto">● {{ $step }}</span><strong class="text-end text-nowrap">{{ $answer }}</strong></li>
                     @endforeach
                 </ul>
-                <p class="small text-body-secondary mt-2 mb-0">Whitelist, correlation rules R1 to R4 and case linking are added to this trace in Sprints 3 and 4.</p>
             </div>
         </div>
+
+        @can('alerts.triage')
+            @php($incident = $alert->incident)
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 fw-bold mb-3">Analyst actions</h2>
+                    @if ($errors->any())
+                        <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
+                    @endif
+                    @if (in_array($alert->status, ['new', 'linked'], true))
+                        <form method="POST" action="{{ route('alerts.false-positive', $alert->id) }}">
+                            @csrf
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <button type="submit" class="btn btn-outline-dark btn-sm">Mark false positive</button>
+                                @if ($incident)
+                                    @if (Route::has('incidents.show'))
+                                        <a href="{{ route('incidents.show', $incident->id) }}" class="btn btn-outline-dark btn-sm">Move to another incident</a>
+                                    @else
+                                        <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Move to another incident</span>
+                                    @endif
+                                    <span class="badge bg-dark">Open {{ $incident->incidentCase?->reference() ?? 'case' }}</span>
+                                    <span class="small text-body-secondary">@if (Route::has('incidents.show'))<a href="{{ route('incidents.show', $incident->id) }}">{{ $incident->reference() }}</a>@else{{ $incident->reference() }}@endif · {{ $incident->severity->label() }}</span>
+                                @endif
+                            </div>
+                            <label for="reason" class="form-label small fw-semibold">Reason (required for false positive)</label>
+                            <input id="reason" name="reason" value="{{ old('reason') }}" class="form-control form-control-sm @error('reason') is-invalid @enderror"
+                                   required minlength="5" maxlength="500" placeholder="e.g. approved penetration test from this IP">
+                        </form>
+                    @elseif ($alert->status === 'suppressed')
+                        <p class="small mb-0">Suppressed by the whitelist at ingestion. No triage is needed; remove the whitelist entry to stop suppressing this IP.</p>
+                    @else
+                        <p class="small mb-0">Already marked as a false positive.</p>
+                    @endif
+                    <p class="small text-body-secondary mt-2 mb-0">Every action is written to the audit trail.</p>
+                </div>
+            </div>
+        @endcan
     </div>
 </div>
 @endsection

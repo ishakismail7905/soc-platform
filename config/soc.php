@@ -19,6 +19,23 @@ return [
         'max_attempts' => 5,
     ],
 
+    // Decision D-5: the platform watches its own activity log and raises internal alerts.
+    // threshold events within window_minutes; one alert per window per IP or account.
+    'detections' => [
+        // LOGIN_FAILED with an unknown email, counted per source IP.
+        'password_spraying' => ['threshold' => 10, 'window_minutes' => 10],
+        // TWO_FACTOR_FAILED for one account: the password has probably leaked.
+        'two_factor_guessing' => ['threshold' => 3, 'window_minutes' => 10],
+        // ACCESS_DENIED for one signed-in user: probing other clients' records.
+        'idor_probing' => ['threshold' => 5, 'window_minutes' => 5],
+    ],
+
+    // FR-9: a case is flagged "near" once this share of a response target has been used
+    // (Section 3.5.3.2); past the due time it is "breached".
+    'targets' => [
+        'near_percent' => 75,
+    ],
+
     // NFR1: Content Security Policy header. Off locally for the Vite dev server.
     'csp_enabled' => (bool) env('SOC_CSP_ENABLED', true),
 

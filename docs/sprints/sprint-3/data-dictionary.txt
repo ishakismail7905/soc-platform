@@ -1,0 +1,173 @@
+Sprint 3 data dictionary: new tables, new alert columns and the recreated lock trigger (2026-12-03)
+
+
+
+
+ laravel.correlation_rules .. 
+ Columns .. 9 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ code varchar, utf8mb4_unicode_ci .. varchar(10) 
+ enabled tinyint .. 1 tinyint(1) 
+ threshold smallint .. smallint unsigned 
+ window_minutes smallint .. smallint unsigned 
+ escalate_to varchar, nullable, utf8mb4_unicode_ci .. varchar(10) 
+ updated_by bigint, nullable .. bigint unsigned 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ correlation_rules_code_unique code .. btree, unique 
+ correlation_rules_updated_by_foreign updated_by .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ correlation_rules_updated_by_foreign updated_by references id on users no action / restrict 
+
+
+
+
+ laravel.whitelist_entries .. 
+ Columns .. 10 
+ Size .. 64.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ cidr varchar, utf8mb4_unicode_ci .. varchar(49) 
+ label varchar, utf8mb4_unicode_ci .. varchar(100) 
+ client_id bigint, nullable .. bigint unsigned 
+ expires_at datetime, nullable .. datetime 
+ created_by bigint .. bigint unsigned 
+ removed_at datetime, nullable .. datetime 
+ removed_by bigint, nullable .. bigint unsigned 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ primary id .. btree, primary 
+ whitelist_entries_client_id_foreign client_id .. btree 
+ whitelist_entries_created_by_foreign created_by .. btree 
+ whitelist_entries_removed_by_foreign removed_by .. btree 
+
+ Foreign Key .. On Update / On Delete 
+ whitelist_entries_client_id_foreign client_id references id on clients no action / restrict 
+ whitelist_entries_created_by_foreign created_by references id on users no action / restrict 
+ whitelist_entries_removed_by_foreign removed_by references id on users no action / restrict 
+
+
+
+
+ laravel.incidents .. 
+ Columns .. 11 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ rule varchar, utf8mb4_unicode_ci .. varchar(10) 
+ title varchar, utf8mb4_unicode_ci .. varchar(200) 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ status varchar, utf8mb4_unicode_ci .. open varchar(20) 
+ merged_into_id bigint, nullable .. bigint unsigned 
+ first_seen_at datetime .. datetime 
+ last_seen_at datetime .. datetime 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ incidents_client_id_status_index client_id, status .. btree, compound 
+ incidents_merged_into_id_foreign merged_into_id .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ incidents_client_id_foreign client_id references id on clients no action / restrict 
+ incidents_merged_into_id_foreign merged_into_id references id on incidents no action / restrict 
+
+
+
+
+ laravel.cases .. 
+ Columns .. 8 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ incident_id bigint .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ status varchar, utf8mb4_unicode_ci .. open varchar(20) 
+ opened_at datetime .. datetime 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ cases_client_id_status_index client_id, status .. btree, compound 
+ cases_incident_id_unique incident_id .. btree, unique 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ cases_client_id_foreign client_id references id on clients no action / restrict 
+ cases_incident_id_foreign incident_id references id on incidents no action / restrict 
+
+ Columns .. 32 
+ Size .. 144.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ alert_source_id bigint, nullable .. bigint unsigned 
+ channel varchar, utf8mb4_unicode_ci .. varchar(20) 
+ source_tool varchar, utf8mb4_unicode_ci .. varchar(100) 
+ external_id varchar, nullable, utf8mb4_unicode_ci .. varchar(100) 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ severity_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ status varchar, utf8mb4_unicode_ci .. new varchar(20) 
+ incident_id bigint, nullable .. bigint unsigned 
+ correlation_rule varchar, nullable, utf8mb4_unicode_ci .. varchar(10) 
+ whitelist_entry_id bigint, nullable .. bigint unsigned 
+ triage_reason varchar, nullable, utf8mb4_unicode_ci .. varchar(500) 
+ triaged_by bigint, nullable .. bigint unsigned 
+ triaged_at datetime, nullable .. datetime 
+ title varchar, utf8mb4_unicode_ci .. varchar(200) 
+ description text, nullable, utf8mb4_unicode_ci .. text 
+ event_type varchar, utf8mb4_unicode_ci .. varchar(30) 
+ category varchar, nullable, utf8mb4_unicode_ci .. varchar(50) 
+ asset varchar, utf8mb4_unicode_ci .. varchar(255) 
+ asset_type varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ source_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_port smallint, nullable .. smallint unsigned 
+ username varchar, nullable, utf8mb4_unicode_ci .. varchar(255) 
+ detected_at datetime .. datetime 
+ detected_at_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(40) 
+ received_at datetime .. datetime 
+ raw_payload longtext, utf8mb4_unicode_ci .. longtext 
+ raw_hash char, utf8mb4_unicode_ci .. char(64) 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+
+Lock trigger on alerts after Sprint 3:
+
+
+alerts_block_raw_update
+BEGIN
+ IF NOT (OLD.`id` <=> NEW.`id`) OR NOT (OLD.`client_id` <=> NEW.`client_id`) OR NOT (OLD.`alert_source_id` <=> NEW.`alert_source_id`) OR NOT (OLD.`channel` <=> NEW.`channel`) OR NOT (OLD.`source_tool` <=> NEW.`source_tool`) OR NOT (OLD.`external_id` <=> NEW.`external_id`) OR NOT (OLD.`severity_reported` <=> NEW.`severity_reported`) OR NOT (OLD.`whitelist_entry_id` <=> NEW.`whitelist_entry_id`) OR NOT (OLD.`title` <=> NEW.`title`) OR NOT (OLD.`description` <=> NEW.`description`) OR NOT (OLD.`event_type` <=> NEW.`event_type`) OR NOT (OLD.`category` <=> NEW.`category`) OR NOT (OLD.`asset` <=> NEW.`asset`) OR NOT (OLD.`asset_type` <=> NEW.`asset_type`) OR NOT (OLD.`source_ip` <=> NEW.`source_ip`) OR NOT (OLD.`destination_ip` <=> NEW.`destination_ip`) OR NOT (OLD.`destination_port` <=> NEW.`destination_port`) OR NOT (OLD.`username` <=> NEW.`username`) OR NOT (OLD.`detected_at` <=> NEW.`detected_at`) OR NOT (OLD.`detected_at_reported` <=> NEW.`detected_at_reported`) OR NOT (OLD.`received_at` <=> NEW.`received_at`) OR NOT (OLD.`raw_payload` <=> NEW.`raw_payload`) OR NOT (OLD.`raw_hash` <=> NEW.`raw_hash`) OR NOT (OLD.`created_at` <=> NEW.`created_at`) THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'alerts raw payload is immutable';
+ END IF;
+ END
+alerts_block_delete
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'alerts are append-only'

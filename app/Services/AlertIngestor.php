@@ -11,6 +11,7 @@ use App\Support\IngestResult;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * The only way an alert is stored (FR-1, FR-2, NFR-3). Every channel calls this
@@ -21,7 +22,11 @@ class AlertIngestor
     /** At most this many field errors go into one ALERT_REJECTED row. */
     private const MAX_LOGGED_ERRORS = 20;
 
-    public function __construct(private ActivityLogger $logger) {}
+    public function __construct(
+        private ActivityLogger $logger,
+        private WhitelistService $whitelist,
+        private CorrelationEngine $engine,
+    ) {}
 
     /**
      * Store checked alerts. The client never comes from the payload: from the source
@@ -63,6 +68,12 @@ class AlertIngestor
                     'raw_hash' => hash('sha256', $item['raw']),
                 ]);
 
+                // Decided once, here, and then locked by the database trigger: a later whitelist change
+                // cannot rewrite why an alert was suppressed (FR-4, Section 3.5.3.1).
+                if ($entry = $this->whitelist->match($alert)) {
+                    $alert->forceFill(['status' => 'suppressed', 'whitelist_entry_id' => $entry->id]);
+                }
+
                 try {
                     // A savepoint per alert, so a duplicate does not undo the rest of the batch.
                     DB::transaction(fn () => $alert->save());
@@ -79,6 +90,9 @@ class AlertIngestor
         if ($source && $result->createdIds !== []) {
             AlertSource::whereKey($source->id)->update(['last_seen_at' => now()]);
         }
+
+        // Also after the commit, for the same reason: correlation locks the client row and updates incidents.
+        $this->correlate($result->createdIds);
 
         return $result;
     }
@@ -120,6 +134,31 @@ class AlertIngestor
             'rejected' => count($context['errors'] ?? []) ?: null,
             'errors' => array_slice($errors, 0, self::MAX_LOGGED_ERRORS) ?: null,
         ], fn ($v) => $v !== null));
+    }
+
+    /**
+     * Run the correlation engine for each new alert, oldest detected first, so groups build in the order
+     * things happened. The alerts are already stored: if correlation fails for one, the error is reported,
+     * that alert stays New in the triage queue for an analyst, and the request still succeeds.
+     *
+     * @param  list<int>  $ids
+     */
+    private function correlate(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $queue = Alert::whereIn('id', $ids)->where('status', 'new')
+            ->orderBy('detected_at')->orderBy('id')->get(['id', 'client_id']);
+
+        foreach ($queue as $alert) {
+            try {
+                $this->engine->process($alert);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /** Uploads have no source row, so their de-duplication is per client and source tool. */

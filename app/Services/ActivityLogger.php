@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\ActivityLogged;
 use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\User;
@@ -24,7 +25,6 @@ class ActivityLogger
 
     public function log(string $event, ?Model $subject = null, array $properties = [], ?User $actor = null): ActivityLog
     {
-
         // Pre-login events (failed login, lockout, failed 2FA) have no signed-in actor.
         // Record the targeted account's role at that moment, for the activity log (wireframe 15).
         if ($actor === null && auth()->guest() && $subject instanceof User && ! array_key_exists('target_role', $properties)) {
@@ -50,7 +50,7 @@ class ActivityLogger
         ];
 
         // Lock the newest row so two simultaneous writers can't both chain onto it.
-        return DB::transaction(function () use ($row) {
+        $log = DB::transaction(function () use ($row) {
             $prev = DB::table('activity_logs')->orderByDesc('id')->lockForUpdate()->value('hash')
                 ?? self::GENESIS_HASH;
 
@@ -63,6 +63,11 @@ class ActivityLogger
 
             return $log;
         });
+
+        // After the row is written. Listeners (DetectPlatformAbuse) must never stop the log.
+        ActivityLogged::dispatch($log);
+
+        return $log;
     }
 
     /** Also used by soc:audit-verify, so both sides hash identically. */

@@ -6,20 +6,12 @@
 @section('content')
 @php($query = request()->except(['tab', 'page']))
 <ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <a class="nav-link {{ $tab === 'all' ? 'active fw-semibold' : '' }}" @if ($tab === 'all') aria-current="page" @endif
-           href="{{ route('alerts.index', $query) }}">All alerts ({{ number_format($counts['all']) }})</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {{ $tab === 'new' ? 'active fw-semibold' : '' }}" @if ($tab === 'new') aria-current="page" @endif
-           href="{{ route('alerts.index', $query + ['tab' => 'new']) }}">Triage queue · New ({{ number_format($counts['new']) }})</a>
-    </li>
-    <li class="nav-item">
-        <span class="nav-link disabled" aria-disabled="true" title="Arrives with the whitelist in Sprint 3">Suppressed</span>
-    </li>
-    <li class="nav-item">
-        <span class="nav-link disabled" aria-disabled="true" title="Arrives with analyst triage in Sprint 3">False positives</span>
-    </li>
+    @foreach (['all' => 'All alerts', 'new' => 'Triage queue · New', 'suppressed' => 'Suppressed', 'false_positive' => 'False positives'] as $key => $label)
+        <li class="nav-item">
+            <a class="nav-link {{ $tab === $key ? 'active fw-semibold' : '' }}" @if ($tab === $key) aria-current="page" @endif
+               href="{{ route('alerts.index', $key === 'all' ? $query : $query + ['tab' => $key]) }}">{{ $label }} ({{ number_format($counts[$key]) }})</a>
+        </li>
+    @endforeach
 </ul>
 
 @if ($errors->any())
@@ -90,7 +82,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body">
         <div class="d-flex small text-body-secondary mb-2">
-            <span class="me-auto">Marking false positives and merging arrive with triage in Sprint 3 (screens 06 and 07).</span>
+            <span class="me-auto">Marking false positives and merging are SOC Analyst actions (screens 06 and 07).</span>
             <span>page {{ $alerts->currentPage() }} of {{ max(1, $alerts->lastPage()) }}</span>
         </div>
         <div class="table-responsive">
