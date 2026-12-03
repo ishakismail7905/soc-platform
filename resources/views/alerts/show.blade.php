@@ -86,7 +86,11 @@
                                     @else
                                         <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Move to another incident</span>
                                     @endif
-                                    <span class="badge bg-dark">Open {{ $incident->incidentCase?->reference() ?? 'case' }}</span>
+                                    @if ($incident->incidentCase && auth()->user()->can('cases.view'))
+                                        <a href="{{ route('cases.show', $incident->incidentCase->id) }}" class="badge bg-dark text-decoration-none">Open {{ $incident->incidentCase->reference() }}</a>
+                                    @else
+                                        <span class="badge bg-dark">Open {{ $incident->incidentCase?->reference() ?? 'case' }}</span>
+                                    @endif
                                     <span class="small text-body-secondary">@if (Route::has('incidents.show'))<a href="{{ route('incidents.show', $incident->id) }}">{{ $incident->reference() }}</a>@else{{ $incident->reference() }}@endif · {{ $incident->severity->label() }}</span>
                                 @endif
                             </div>

@@ -3,19 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AlertSeverity;
+use App\Enums\CaseNoteKind;
 use App\Enums\CaseStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Requests\CaseFilterRequest;
+use App\Http\Requests\Cases\AddCaseNoteRequest;
 use App\Http\Requests\Cases\AssignCaseRequest;
+use App\Http\Requests\Cases\ClientDataRequest;
+use App\Http\Requests\Cases\ResolveCaseRequest;
 use App\Models\Alert;
 use App\Models\Client;
 use App\Models\IncidentCase;
 use App\Models\User;
 use App\Services\CaseService;
+use App\Support\AuditEvent;
+use App\Support\CaseTargetProgress;
+use App\Support\CaseTimeline;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -80,6 +89,116 @@ class CaseController extends Controller
         $this->cases->assign($case, $assignee, $request->user());
 
         return back()->with('status', "{$case->reference()} assigned to {$assignee->name}.");
+    }
+
+    /** Case detail, wireframe 11: tabs Timeline, Linked alerts, Evidence and Audit trail. */
+    public function show(Request $request, string $id): View
+    {
+        $case = $this->visibleCase($request, $id);
+        $this->authorize('view', $case);
+        $case->load(['client', 'incident', 'assignee', 'assignedBy', 'resolvedBy', 'closedBy', 'clientNotifiedBy']);
+        $user = $request->user();
+        $canAssign = $user->can('assign', $case) && in_array($case->status, [CaseStatus::Open, CaseStatus::InProgress], true);
+
+        $tab = in_array($request->query('tab'), ['alerts', 'evidence', 'audit'], true) ? $request->query('tab') : 'timeline';
+        $trail = CaseTimeline::auditTrail($case);
+
+        return view('cases.show', [
+            'case' => $case,
+            'tab' => $tab,
+            'alerts' => $this->linkedAlerts($case),
+            'evidence' => $case->evidence()->with('user:id,name')->orderByDesc('id')->get(),
+            'timeline' => CaseTimeline::for($case),
+            'trail' => $trail,
+            'acknowledgedBy' => $trail->last(fn ($log) => $log->event === AuditEvent::CASE_ACKNOWLEDGED)?->user?->name,
+            'progress' => CaseTargetProgress::for($case),
+            'canWork' => $request->user()->can('work', $case),
+            'canPrint' => $request->user()->can('printOwn', $case),
+            'isAnalyst' => $user->role === Role::SocAnalyst,
+            // IT Manager review (wireframe 12).
+            'canClose' => $user->can('close', $case),
+            'canChangeSeverity' => $user->can('changeSeverity', $case)
+                && in_array($case->status, [CaseStatus::Open, CaseStatus::InProgress, CaseStatus::Resolved], true),
+            'canAssign' => $canAssign,
+            'assignees' => $canAssign ? CaseService::assignable($case->client_id)->orderBy('name')->get(['id', 'name']) : collect(),
+            'severities' => AlertSeverity::cases(),
+        ]);
+    }
+
+    /** "May print their own case" (Table 3.2): a plain page with the print stylesheet. */
+    public function print(Request $request, string $id): View
+    {
+        $case = $this->visibleCase($request, $id);
+        $this->authorize('printOwn', $case);
+        $case->load(['client', 'incident', 'assignee', 'assignedBy', 'resolvedBy']);
+
+        return view('cases.print', [
+            'case' => $case,
+            'alerts' => $this->linkedAlerts($case),
+            'evidence' => $case->evidence()->with('user:id,name')->orderBy('id')->get(),
+            'timeline' => CaseTimeline::for($case)->reverse()->values(),
+            'printedBy' => $request->user(),
+        ]);
+    }
+
+    /** Open → In Progress, by the assignee (Figure 3.27). */
+    public function acknowledge(Request $request, string $id): RedirectResponse
+    {
+        $case = $this->workableCase($request, $id);
+        $this->cases->acknowledge($case, $request->user());
+
+        return back()->with('status', "{$case->reference()} acknowledged; it is now In Progress.");
+    }
+
+    public function addNote(AddCaseNoteRequest $request, string $id): RedirectResponse
+    {
+        $case = $this->workableCase($request, $id);
+        $data = $request->validated();
+        $kind = CaseNoteKind::from($data['kind']);
+        $this->cases->addNote($case, $kind, $data['body'], $request->user());
+
+        return back()->with('status', ($kind === CaseNoteKind::Action ? 'Action' : 'Note')." added to {$case->reference()}.");
+    }
+
+    public function flagClientData(ClientDataRequest $request, string $id): RedirectResponse
+    {
+        $case = $this->workableCase($request, $id);
+        $involved = $request->validated()['client_data_involved'] === '1';
+        $this->cases->flagClientData($case, $involved, $request->user());
+
+        return back()->with('status', 'Client data involved: '.($involved ? 'Yes. The IT Manager decides on client notification.' : 'No.'));
+    }
+
+    /** In Progress → Resolved with root cause, resolution summary and lessons learned. */
+    public function resolve(ResolveCaseRequest $request, string $id): RedirectResponse
+    {
+        $case = $this->workableCase($request, $id);
+        $this->cases->resolve($case, $request->validated(), $request->user());
+
+        return back()->with('status', "{$case->reference()} resolved. It now waits for IT Manager review.");
+    }
+
+    /** FR-14 pattern: a case of another client and a missing one are the same 403. */
+    private function visibleCase(Request $request, string $id): IncidentCase
+    {
+        abort_unless(ctype_digit($id), 403);
+
+        return IncidentCase::visibleTo($request->user())->find($id) ?? abort(403);
+    }
+
+    /** The analyst's own actions: visible, and assigned to them (policy "work", Review Focus 1). */
+    private function workableCase(Request $request, string $id): IncidentCase
+    {
+        $case = $this->visibleCase($request, $id);
+        $this->authorize('work', $case);
+
+        return $case;
+    }
+
+    private function linkedAlerts(IncidentCase $case): Collection
+    {
+        return Alert::where('incident_id', $case->incident_id)->where('status', 'linked')
+            ->orderBy('detected_at')->orderBy('id')->get();
     }
 
     private function filtered(Builder $query, array $f, User $user): Builder

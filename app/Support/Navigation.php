@@ -56,7 +56,9 @@ final class Navigation
                 $links[] = [
                     'label' => $label,
                     'url' => Route::has($route) ? route($route) : null, // not built yet: shown disabled
-                    'active' => request()->routeIs($route),
+                    // A list item stays lit on its detail page too (alerts.show, cases.show, ...).
+                    'active' => request()->routeIs($route)
+                        || (str_ends_with($route, '.index') && request()->routeIs(substr($route, 0, -6).'.show')),
                 ];
             }
             $sections[] = ['heading' => $heading, 'items' => $links];

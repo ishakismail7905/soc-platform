@@ -69,3 +69,22 @@ $soc-sidebar-active: #2D3B50;
   font-size: .75rem; font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center;
 }
+// ---------- Case detail (wireframe 11) ----------
+.text-pre-wrap { white-space: pre-wrap; }
+
+// Response-target bars: native <progress> styled here, no inline width (CSP).
+.target-progress {
+  appearance: none;
+  height: .5rem;
+  border: 0;
+  border-radius: .25rem;
+  background: $gray-200;
+  color: $gray-700;
+}
+.target-progress::-webkit-progress-bar { background: $gray-200; border-radius: .25rem; }
+.target-progress::-webkit-progress-value { background: $gray-700; border-radius: .25rem; }
+.target-progress::-moz-progress-bar { background: $gray-700; border-radius: .25rem; }
+
+// ---------- Dashboard (wireframe 03) ----------
+// Chart.js fills its box; the height lives here, not in a style attribute (CSP).
+.chart-box { position: relative; height: 260px; }

@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TriageService
 {
-    public function __construct(private IncidentService $incidents) {}
+    public function __construct(private IncidentService $incidents, private CaseService $cases) {}
 
     /**
      * The alert becomes a false positive and leaves its incident. The incident is recalculated
@@ -44,6 +44,10 @@ class TriageService
 
             $incident = $locked->incident_id ? Incident::whereKey($locked->incident_id)->lockForUpdate()->first() : null;
             $before = $incident?->severity;
+            // Review finding I-1: the case behind the alert keeps its status machine and its assignee.
+            if ($incident !== null) {
+                $this->cases->guardTriage($this->incidents->lockCase($incident), $actor, 'alert');
+            }
 
             $locked->forceFill([
                 'status' => 'false_positive',
@@ -57,9 +61,9 @@ class TriageService
             $dismissed = false;
             if ($incident !== null && $incident->status === IncidentStatus::Open) {
                 if ($incident->alerts()->where('status', 'linked')->exists()) {
-                    $this->incidents->recalculate($incident);
+                    $this->incidents->recalculate($incident, $actor);
                 } else {
-                    $this->incidents->dismiss($incident);
+                    $this->incidents->dismiss($incident, $actor, ['alert' => $locked->reference(), 'reason' => $reason]);
                     $dismissed = true;
                 }
             }

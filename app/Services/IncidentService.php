@@ -98,6 +98,7 @@ class IncidentService
         return DB::transaction(function () use ($source, $alertIds, $reason, $actor) {
             $this->lockGroup($source->client_id);
             $source = $this->lockOpen($source, 'incident');
+            $this->cases()->guardTriage($this->lockCase($source), $actor, 'incident');
             $alerts = $this->lockSelected($source, $alertIds);
             if ($alerts->count() === $source->alerts()->where('status', 'linked')->count()) {
                 throw ValidationException::withMessages(['alerts' => 'Select fewer than all the alerts: splitting every alert out would leave this incident empty. Nothing was changed.']);
@@ -107,8 +108,8 @@ class IncidentService
             $title = Str::limit($source->title, 170).' (split from '.$source->reference().')';
             [$new, $case] = $this->create($source->rule, $title, $source->client_id, $alerts);
             $this->relink($alerts, $new);
-            $this->recalculate($new);
-            $this->recalculate($source);
+            $this->recalculate($new); // born in this split: its severity is part of INCIDENT_SPLIT
+            $this->recalculate($source, $actor);
 
             $this->logAfterCommit(AuditEvent::INCIDENT_SPLIT, $source, $this->changeProperties(
                 $source, $new, $alerts, $before, null, $reason, $case,
@@ -130,13 +131,14 @@ class IncidentService
         return DB::transaction(function () use ($source, $target, $alertIds, $reason, $actor) {
             $this->lockGroup($source->client_id);
             [$source, $target] = $this->lockPair($source, $target);
+            $this->lockCases($source, $target, $actor);
             $alerts = $this->lockSelected($source, $alertIds);
             [$sourceBefore, $targetBefore] = [$source->severity, $target->severity];
 
             $this->relink($alerts, $target);
-            $this->recalculate($target);
+            $this->recalculate($target, $actor);
             $emptied = ! $source->alerts()->where('status', 'linked')->exists();
-            $emptied ? $this->markMerged($source, $target) : $this->recalculate($source);
+            $emptied ? $this->markMerged($source, $target, $actor, $reason) : $this->recalculate($source, $actor);
 
             $this->logAfterCommit(AuditEvent::ALERTS_MOVED, $source, $this->changeProperties(
                 $source, $target, $alerts, $sourceBefore, $targetBefore, $reason,
@@ -155,12 +157,13 @@ class IncidentService
         DB::transaction(function () use ($source, $target, $reason, $actor) {
             $this->lockGroup($source->client_id);
             [$source, $target] = $this->lockPair($source, $target);
+            $this->lockCases($source, $target, $actor);
             $alerts = Alert::where('incident_id', $source->id)->where('status', 'linked')->orderBy('id')->lockForUpdate()->get();
             $targetBefore = $target->severity;
 
             $this->relink($alerts, $target);
-            $this->recalculate($target);
-            $this->markMerged($source, $target);
+            $this->recalculate($target, $actor);
+            $this->markMerged($source, $target, $actor, $reason);
 
             $this->logAfterCommit(AuditEvent::INCIDENT_MERGED, $source, $this->changeProperties(
                 $source, $target, $alerts, null, $targetBefore, $reason,
@@ -189,8 +192,9 @@ class IncidentService
     /**
      * Severity = the highest linked alert, raised to R2's escalation level when the incident holds
      * a successful login that joined a brute force (FR-5). The case follows the incident.
+     * $actor: the triage user whose change caused this, so the case's severity change is logged.
      */
-    public function recalculate(Incident $incident): void
+    public function recalculate(Incident $incident, ?User $actor = null): void
     {
         $alerts = $incident->alerts()->where('status', 'linked')
             ->get(['id', 'severity', 'event_type', 'correlation_rule', 'detected_at']);
@@ -212,37 +216,60 @@ class IncidentService
             'last_seen_at' => $alerts->max('detected_at'),
         ])->save();
 
-        $this->followSeverity($incident, $severity);
+        $this->followSeverity($incident, $severity, $actor);
     }
 
     /**
      * The case takes the incident's new severity, unless the IT Manager set it by hand (D-6). When
      * the severity really changes on a case still being worked, its targets are worked out again
      * from the timer start with the new severity (CaseService::refreshTargets).
+     *
+     * Review finding F3: the case row is read FOR UPDATE, so the lock-free target monitor cannot set
+     * a near/breach flag between this read and the save; its compare-and-set then sees the new due
+     * time and changes nothing. Running targets restart with flag none and the monitor judges them again.
+     * When a triage user caused the change, CASE_SEVERITY_CHANGED is logged as automatic (I-1).
      */
-    private function followSeverity(Incident $incident, AlertSeverity $severity): void
+    private function followSeverity(Incident $incident, AlertSeverity $severity, ?User $actor = null): void
     {
-        $case = IncidentCase::where('incident_id', $incident->id)->first();
+        $case = $this->lockCase($incident);
         if ($case === null || $case->severity_manual || $case->severity === $severity) {
             return;
         }
 
+        $from = $case->severity;
         $case->forceFill(['severity' => $severity]);
         if (in_array($case->status, [CaseStatus::Open, CaseStatus::InProgress], true)) {
-            // Resolved lazily: CaseService depends on this service.
-            app(CaseService::class)->refreshTargets($case);
+            $this->cases()->refreshTargets($case);
         }
         $case->save();
+
+        // FR-10: every severity change reaches the case trail, including correlation's own
+        // (e.g. the R2 escalation). With no person behind it, the row records "caused_by: correlation".
+        $stamp = fn ($t) => $t?->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i').($t ? ' MYT' : '');
+        $this->logAfterCommit(AuditEvent::CASE_SEVERITY_CHANGED, $case, [
+            'client_id' => $case->client_id,
+            'case' => $case->reference(),
+            'automatic' => true,
+            'caused_by' => $actor === null ? 'correlation' : 'triage',
+            'severity' => ['from' => $from->value, 'to' => $severity->value],
+            'incident' => $incident->reference(),
+            'ack_due_at' => $stamp($case->ack_due_at),
+            'resolve_due_at' => $stamp($case->resolve_due_at),
+        ], $actor);
     }
 
     /**
      * Every alert left the incident as a false positive (decision D-3): the incident and its case
-     * are dismissed, never deleted. Severity stays at its last value as a record.
+     * are dismissed, never deleted. Severity stays at its last value as a record. The case ends
+     * through CaseService::endByTriage, which checks status and assignee and logs CASE_DISMISSED.
      */
-    public function dismiss(Incident $incident): void
+    public function dismiss(Incident $incident, User $actor, array $context = []): void
     {
         $incident->forceFill(['status' => IncidentStatus::Dismissed])->save();
-        IncidentCase::where('incident_id', $incident->id)->update(['status' => CaseStatus::Dismissed->value]);
+        $case = $this->lockCase($incident);
+        if ($case !== null) {
+            $this->cases()->endByTriage($case, CaseStatus::Dismissed, $actor, ['incident' => $incident->reference()] + $context);
+        }
     }
 
     /** @return array{0: Incident, 1: IncidentCase} */
@@ -260,6 +287,7 @@ class IncidentService
             'last_seen_at' => $first->detected_at,
         ])->save();
 
+        $now = now();
         $case = new IncidentCase;
         $case->forceFill([
             'incident_id' => $incident->id,
@@ -267,8 +295,8 @@ class IncidentService
             'title' => $incident->title,
             'severity' => $first->severity,
             'status' => CaseStatus::Open,
-            'opened_at' => now(),
-            'timers_started_at' => now(),
+            'opened_at' => $now,
+            'timers_started_at' => $now,
         ]);
         $this->setInitialTargets($case);
         $case->save();
@@ -352,10 +380,44 @@ class IncidentService
         }
     }
 
-    private function markMerged(Incident $source, Incident $target): void
+    private function markMerged(Incident $source, Incident $target, User $actor, string $reason): void
     {
         $source->forceFill(['status' => IncidentStatus::Merged, 'merged_into_id' => $target->id])->save();
-        IncidentCase::where('incident_id', $source->id)->update(['status' => CaseStatus::Merged->value]);
+        $case = $this->lockCase($source);
+        if ($case !== null) {
+            $this->cases()->endByTriage($case, CaseStatus::Merged, $actor, [
+                'merged_into' => IncidentCase::where('incident_id', $target->id)->first()?->reference(),
+                'incident' => ['from' => $source->reference(), 'to' => $target->reference()],
+                'reason' => $reason,
+            ]);
+        }
+    }
+
+    /** The case of this incident, row-locked (after the client lock and the incident, the triage order). */
+    public function lockCase(Incident $incident): ?IncidentCase
+    {
+        return IncidentCase::where('incident_id', $incident->id)->lockForUpdate()->first();
+    }
+
+    /**
+     * Move and merge: lock both cases (in incident order, like lockPair), then check them. The source
+     * case must pass guardTriage in full; the target only gains alerts, so it just must not be under review.
+     */
+    private function lockCases(Incident $source, Incident $target, User $actor): void
+    {
+        if ($source->id < $target->id) {
+            [$sourceCase, $targetCase] = [$this->lockCase($source), $this->lockCase($target)];
+        } else {
+            [$targetCase, $sourceCase] = [$this->lockCase($target), $this->lockCase($source)];
+        }
+        $this->cases()->guardTriage($sourceCase, $actor, 'incident');
+        $this->cases()->guardTriage($targetCase, $actor, 'target_id', checkAssignee: false);
+    }
+
+    /** Resolved lazily: CaseService depends on this service. */
+    private function cases(): CaseService
+    {
+        return app(CaseService::class);
     }
 
     /** What the activity log records for split, move and merge: alert ids, from/to references and severities. */

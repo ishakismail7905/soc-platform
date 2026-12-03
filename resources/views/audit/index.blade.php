@@ -4,14 +4,7 @@
 @section('title', 'Activity Log')
 
 @section('content')
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <a class="nav-link active" aria-current="page" href="{{ route('audit.index') }}">User activity log</a>
-    </li>
-    <li class="nav-item">
-        <span class="nav-link disabled" aria-disabled="true" title="Arrives with incident cases in Sprint 4">Case audit trail</span>
-    </li>
-</ul>
+@include('audit.partials.tabs')
 
 @if ($errors->any())
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>

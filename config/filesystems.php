@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // evidence lives here: never served over HTTP, even with a signed URL (review finding F4)
             'throw' => false,
             'report' => false,
         ],

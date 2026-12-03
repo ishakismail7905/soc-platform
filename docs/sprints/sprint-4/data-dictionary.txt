@@ -1,0 +1,166 @@
+Sprint 4 data dictionary: case management tables and triggers (2026-12-03)
+
+
+
+
+ laravel.cases .. 
+ Columns .. 32 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ incident_id bigint .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ title varchar, utf8mb4_unicode_ci .. varchar(200) 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ status varchar, utf8mb4_unicode_ci .. open varchar(20) 
+ assigned_to bigint, nullable .. bigint unsigned 
+ assigned_by bigint, nullable .. bigint unsigned 
+ assigned_at datetime, nullable .. datetime 
+ acknowledged_at datetime, nullable .. datetime 
+ opened_at datetime .. datetime 
+ timers_started_at datetime, nullable .. datetime 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+ resolved_at datetime, nullable .. datetime 
+ resolved_by bigint, nullable .. bigint unsigned 
+ closed_at datetime, nullable .. datetime 
+ closed_by bigint, nullable .. bigint unsigned 
+ root_cause text, nullable, utf8mb4_unicode_ci .. text 
+ resolution_summary text, nullable, utf8mb4_unicode_ci .. text 
+ lessons_learned text, nullable, utf8mb4_unicode_ci .. text 
+ client_data_involved tinyint, nullable .. tinyint(1) 
+ client_notified_at datetime, nullable .. datetime 
+ client_notified_by bigint, nullable .. bigint unsigned 
+ severity_manual tinyint .. 0 tinyint(1) 
+ ack_due_at datetime, nullable .. datetime 
+ ack_unit varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ resolve_due_at datetime, nullable .. datetime 
+ resolve_unit varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ ack_flag varchar, utf8mb4_unicode_ci .. none varchar(10) 
+ resolve_flag varchar, utf8mb4_unicode_ci .. none varchar(10) 
+ reopened_count smallint .. 0 smallint unsigned 
+
+ Index .. 
+ cases_assigned_by_foreign assigned_by .. btree 
+ cases_assigned_to_status_index assigned_to, status .. btree, compound 
+ cases_client_id_status_index client_id, status .. btree, compound 
+ cases_client_notified_by_foreign client_notified_by .. btree 
+ cases_closed_by_foreign closed_by .. btree 
+ cases_incident_id_unique incident_id .. btree, unique 
+ cases_resolved_by_foreign resolved_by .. btree 
+ cases_status_ack_flag_resolve_flag_index status, ack_flag, resolve_flag btree, compound 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ cases_assigned_by_foreign assigned_by references id on users no action / restrict 
+ cases_assigned_to_foreign assigned_to references id on users no action / restrict 
+ cases_client_id_foreign client_id references id on clients no action / restrict 
+ cases_client_notified_by_foreign client_notified_by references id on users no action / restrict 
+ cases_closed_by_foreign closed_by references id on users no action / restrict 
+ cases_incident_id_foreign incident_id references id on incidents no action / restrict 
+ cases_resolved_by_foreign resolved_by references id on users no action / restrict 
+
+
+
+
+ laravel.case_notes .. 
+ Columns .. 6 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ case_id bigint .. bigint unsigned 
+ user_id bigint .. bigint unsigned 
+ kind varchar, utf8mb4_unicode_ci .. varchar(20) 
+ body text, utf8mb4_unicode_ci .. text 
+ created_at datetime .. CURRENT_TIMESTAMP datetime 
+
+ Index .. 
+ case_notes_case_id_created_at_index case_id, created_at .. btree, compound 
+ case_notes_user_id_foreign user_id .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ case_notes_case_id_foreign case_id references id on cases no action / restrict 
+ case_notes_user_id_foreign user_id references id on users no action / restrict 
+
+
+
+
+ laravel.case_evidence .. 
+ Columns .. 9 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ case_id bigint .. bigint unsigned 
+ user_id bigint .. bigint unsigned 
+ original_name varchar, utf8mb4_unicode_ci .. varchar(255) 
+ stored_path varchar, utf8mb4_unicode_ci .. varchar(255) 
+ mime varchar, utf8mb4_unicode_ci .. varchar(100) 
+ size int .. int unsigned 
+ sha256 char, utf8mb4_unicode_ci .. char(64) 
+ created_at datetime .. CURRENT_TIMESTAMP datetime 
+
+ Index .. 
+ case_evidence_case_id_created_at_index case_id, created_at . btree, compound 
+ case_evidence_stored_path_unique stored_path .. btree, unique 
+ case_evidence_user_id_foreign user_id .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ case_evidence_case_id_foreign case_id references id on cases no action / restrict 
+ case_evidence_user_id_foreign user_id references id on users no action / restrict 
+
+
+
+
+ laravel.response_targets .. 
+ Columns .. 12 
+ Size .. 64.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ ack_value smallint .. smallint unsigned 
+ ack_unit varchar, utf8mb4_unicode_ci .. varchar(20) 
+ resolve_value smallint .. smallint unsigned 
+ resolve_unit varchar, utf8mb4_unicode_ci .. varchar(20) 
+ reason varchar, nullable, utf8mb4_unicode_ci .. varchar(500) 
+ updated_by bigint, nullable .. bigint unsigned 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+ client_key bigint, stored, nullable .. bigint unsigned 
+
+ Index .. 
+ primary id .. btree, primary 
+ response_targets_client_id_foreign client_id .. btree 
+ response_targets_client_key_severity_unique client_key, severity btree, compound, unique 
+ response_targets_updated_by_foreign updated_by .. btree 
+
+ Foreign Key .. On Update / On Delete 
+ response_targets_client_id_foreign client_id references id on clients no action / restrict 
+ response_targets_updated_by_foreign updated_by references id on users no action / restrict 
+
+
+Append-only triggers:
+
+
+activity_logs UPDATE -> activity_logs_block_update
+activity_logs DELETE -> activity_logs_block_delete
+alerts UPDATE -> alerts_block_raw_update
+alerts DELETE -> alerts_block_delete
+case_evidence UPDATE -> case_evidence_block_update
+case_evidence DELETE -> case_evidence_block_delete
+case_notes UPDATE -> case_notes_block_update
+case_notes DELETE -> case_notes_block_delete

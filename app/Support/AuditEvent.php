@@ -106,6 +106,14 @@ final class AuditEvent
 
     public const CASE_CLIENT_NOTIFIED = 'CASE_CLIENT_NOTIFIED';
 
+    // A case ended by triage: merged into another case, or dismissed when its last alert became a false positive.
+    public const CASE_MERGED = 'CASE_MERGED';
+
+    public const CASE_DISMISSED = 'CASE_DISMISSED';
+
+    // An evidence file on disk no longer matches the size and SHA-256 recorded at upload; it was not sent.
+    public const EVIDENCE_INTEGRITY_FAILED = 'EVIDENCE_INTEGRITY_FAILED';
+
     public const TARGET_NEAR = 'TARGET_NEAR';
 
     public const TARGET_BREACH = 'TARGET_BREACH';
@@ -119,5 +127,21 @@ final class AuditEvent
         sort($codes);
 
         return $codes;
+    }
+
+    /**
+     * The events shown on the case audit trail tab (wireframe 15, FR-10): every case change
+     * (CASE_*), the target monitor's flags (TARGET_NEAR, TARGET_BREACH), the incident behind the
+     * case (INCIDENT_*, ALERTS_MOVED), false positives that changed it and evidence integrity failures. Downloads and extracts
+     * of a case (EXPORT with the case as subject) are added by the query, not listed here.
+     * TARGETS_UPDATED is configuration, not a case event, so it stays on the activity log only.
+     *
+     * @return list<string>
+     */
+    public static function caseTrail(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $code) => str_starts_with($code, 'CASE_')
+            || str_starts_with($code, 'INCIDENT_')
+            || in_array($code, [self::TARGET_NEAR, self::TARGET_BREACH, self::ALERTS_MOVED, self::ALERT_FALSE_POSITIVE, self::EVIDENCE_INTEGRITY_FAILED], true)));
     }
 }

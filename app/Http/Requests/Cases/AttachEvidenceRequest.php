@@ -42,12 +42,21 @@ class AttachEvidenceRequest extends FormRequest
                         return;
                     }
                     $allowed = self::TYPES[strtolower($value->getClientOriginalExtension())] ?? [];
-                    if (! in_array($value->getMimeType(), $allowed, true)) {
+                    if (! in_array(self::detectedType($value), $allowed, true)) {
                         $fail('The file content does not match its .'.strtolower($value->getClientOriginalExtension()).' extension. Upload PNG, JPG, PDF, TXT, LOG or CSV files only.');
                     }
                 },
             ],
         ];
+    }
+
+    /**
+     * The type finfo reads from the bytes themselves. Not getMimeType(): that can come from the
+     * file name (test files do), and the name is exactly what an attacker controls.
+     */
+    public static function detectedType(UploadedFile $file): string
+    {
+        return (string) (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
     }
 
     public function messages(): array

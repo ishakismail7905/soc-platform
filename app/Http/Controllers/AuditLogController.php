@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AuditLogFilterRequest;
+use App\Http\Requests\CaseAuditFilterRequest;
 use App\Models\ActivityLog;
 use App\Models\Client;
+use App\Models\Incident;
+use App\Models\IncidentCase;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Support\AuditEvent;
@@ -31,6 +34,60 @@ class AuditLogController extends Controller
             'clients' => Client::orderBy('name')->get(['id', 'name', 'code']),
             'users' => User::orderBy('name')->get(['id', 'name', 'email']),
             'events' => AuditEvent::all(),
+            'filters' => $filters,
+        ]);
+    }
+
+    /**
+     * The case audit trail tab (wireframe 15, FR-10): the hash-chained log rows about cases, their
+     * incidents and their response targets. Read-only, like the rest of the log.
+     */
+    public function cases(CaseAuditFilterRequest $request): View
+    {
+        $filters = $request->validated();
+        $user = $request->user();
+        $caseMorph = (new IncidentCase)->getMorphClass();
+        $incidentMorph = (new Incident)->getMorphClass();
+
+        $query = ActivityLog::query()
+            ->where(fn (Builder $q) => $q->whereIn('event', AuditEvent::caseTrail())
+                ->orWhere(fn (Builder $q) => $q->where('event', AuditEvent::AUDIT_EXPORTED)->where('subject_type', $caseMorph)))
+            ->when($filters['event'] ?? null, fn ($q, $event) => $q->where('event', $event))
+            ->when($filters['client_id'] ?? null, fn ($q, $id) => $q->where('client_id', $id))
+            ->when($filters['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse($d)->startOfDay()))
+            ->when($filters['to'] ?? null, fn ($q, $d) => $q->where('occurred_at', '<=', Carbon::parse($d)->endOfDay()));
+
+        if (($id = $request->caseId()) !== null) {
+            // Same visibility rule as everywhere else; an unknown case simply matches nothing.
+            $case = IncidentCase::visibleTo($user)->find($id);
+            $query->where(fn (Builder $q) => $case === null ? $q->whereRaw('1 = 0') : $q
+                ->where(fn ($q) => $q->where('subject_type', $caseMorph)->where('subject_id', $case->id))
+                ->orWhere(fn ($q) => $q->where('subject_type', $incidentMorph)->where('subject_id', $case->incident_id))
+                // False positives, moves and merges name the case in their properties.
+                ->orWhereRaw("json_unquote(json_extract(properties, '$.case')) = ?", [$case->reference()])
+                ->orWhereRaw("json_unquote(json_extract(properties, '$.case.from')) = ?", [$case->reference()])
+                ->orWhereRaw("json_unquote(json_extract(properties, '$.case.to')) = ?", [$case->reference()]));
+        }
+
+        $logs = $query->orderByDesc('id')->paginate(50)->withQueryString();
+        $page = $logs->getCollection();
+
+        // The case each row is about, for the Case column: the subject, or the incident's case.
+        $incidentCases = IncidentCase::whereIn('incident_id', $page->where('subject_type', $incidentMorph)->pluck('subject_id')->unique())
+            ->pluck('id', 'incident_id');
+
+        return view('audit.cases', [
+            'logs' => $logs,
+            'people' => User::whereIn('id', $page->pluck('user_id')->filter()->unique())->pluck('name', 'id'),
+            'caseFor' => fn (ActivityLog $log) => match (true) {
+                $log->subject_type === $caseMorph => 'CASE-'.$log->subject_id,
+                $log->subject_type === $incidentMorph && isset($incidentCases[$log->subject_id]) => 'CASE-'.$incidentCases[$log->subject_id],
+                is_string($log->properties['case'] ?? null) => $log->properties['case'],
+                default => null,
+            },
+            'clients' => Client::visibleTo($user)->orderBy('name')->get(['id', 'name', 'code']),
+            'clientCodes' => Client::pluck('code', 'id'),
+            'events' => AuditEvent::caseTrail(),
             'filters' => $filters,
         ]);
     }

@@ -80,6 +80,12 @@ final class CaseTimeline
                 .(($p['ack_flag'] ?? null) === 'breached' ? ' (after the acknowledgement target)' : ''),
             AuditEvent::CASE_CLIENT_DATA_FLAGGED => 'Client data involved: '.(($p['client_data_involved']['to'] ?? false) ? 'Yes' : 'No'),
             AuditEvent::CASE_RESOLVED => 'Resolved; status In Progress → Resolved',
+            AuditEvent::CASE_RETURNED => 'Returned to the analyst; status Resolved → In Progress',
+            AuditEvent::CASE_CLOSED => 'Resolution accepted; status Resolved → Closed',
+            AuditEvent::CASE_REOPENED => 'Reopened; status Closed → Open, assignment cleared, fresh response targets',
+            AuditEvent::CASE_SEVERITY_CHANGED => 'Severity '.ucfirst((string) ($p['severity']['from'] ?? '')).' → '
+                .ucfirst((string) ($p['severity']['to'] ?? '')).' ('.($p['reason'] ?? '').')',
+            AuditEvent::CASE_CLIENT_NOTIFIED => 'Client notified: '.($p['client_notified_at']['to'] ?? '—'),
             default => ucfirst(strtolower(str_replace('_', ' ', $log->event))).': '.AuditDetail::summarise($log),
         };
     }

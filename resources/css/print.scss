@@ -1,0 +1,12 @@
+// The "Print my case" page (wireframe 11). Loaded only by cases/print.blade.php, after app.scss.
+.case-print { background: #fff; }
+.case-print main { max-width: 900px; }
+
+@media print {
+  @page { margin: 15mm; }
+  .no-print { display: none !important; }
+  .case-print main { max-width: none; padding: 0 !important; }
+  .case-print a { color: inherit; text-decoration: none; }
+  .case-print table, .case-print li { break-inside: avoid; }
+  .case-print h2 { break-after: avoid; }
+}

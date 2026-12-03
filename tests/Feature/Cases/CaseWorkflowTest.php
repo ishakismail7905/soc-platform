@@ -128,6 +128,13 @@ class CaseWorkflowTest extends TestCase
         $this->actingAs($this->aiman)->post(route('cases.acknowledge', $case->id))->assertRedirect();
         $this->post(route('cases.notes.store', $case->id), ['kind' => 'action', 'body' => 'Isolated fs-02 from the network'])->assertRedirect();
         $this->assertSame(1, CaseNote::count());
+
+        // Once the case is reassigned, the previous assignee loses it at once.
+        app(CaseService::class)->assign($case->fresh(), $this->farah, $this->nadia);
+        $this->post(route('cases.notes.store', $case->id), ['kind' => 'note', 'body' => 'Still mine?'])->assertForbidden();
+        $this->post(route('cases.resolve', $case->id), $this->resolution())->assertForbidden();
+        $this->assertSame(1, CaseNote::count());
+        $this->assertSame(CaseStatus::InProgress, $case->fresh()->status);
     }
 
     public function test_evidence_is_stored_privately_and_downloaded_safely(): void
@@ -192,10 +199,21 @@ class CaseWorkflowTest extends TestCase
         $foreign->assertForbidden();
         $missing->assertForbidden();
         $this->assertSame($missing->getContent(), $foreign->getContent());
+        $ownMissing = $this->actingAs($this->aiman)->get(route('cases.evidence.download', [$case->id, 999999]))->assertForbidden();
+        $this->assertSame($foreign->getContent(), $ownMissing->getContent());
+        $this->get(route('cases.evidence.download', [$case->id, 'abc']))->assertForbidden();
 
         // Evidence of another case cannot be fetched through this case's URL.
         $other = $this->assignedCase(AlertSeverity::Low);
         $this->actingAs($this->aiman)->get(route('cases.evidence.download', [$other->id, $evidence->id]))->assertForbidden();
+
+        // A hostile original name cannot break out of the Content-Disposition header or carry a path.
+        $this->actingAs($this->aiman)->post(route('cases.evidence.store', $case->id), ['file' => $this->png('evil"; filename=run.html.png')])->assertSessionHasNoErrors();
+        $hostile = CaseEvidence::latest('id')->first();
+        $this->assertStringNotContainsString('"', $hostile->original_name);
+        $this->assertStringNotContainsString(';', $hostile->original_name);
+        $disposition = $this->get(route('cases.evidence.download', [$case->id, $hostile->id]))->headers->get('Content-Disposition');
+        $this->assertSame(1, substr_count($disposition, 'filename='));
 
         // At most 20 files per case (D-4).
         for ($i = CaseEvidence::where('case_id', $case->id)->count(); $i < 20; $i++) {
@@ -269,7 +287,9 @@ class CaseWorkflowTest extends TestCase
                 '14:09', 'Assigned to Aiman R. by Nadia K.',
                 '14:09', 'Case opened',
             ])
-            ->assertSee($alert->reference());
+            ->assertSee($alert->reference())
+            ->assertSee('<progress', false)
+            ->assertSee('Met · 7 min of 15 minutes');
 
         $this->get(route('cases.show', [$case->id, 'tab' => 'alerts']))->assertOk()->assertSee($alert->reference());
         $evidence = CaseEvidence::sole();

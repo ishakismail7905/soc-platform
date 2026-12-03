@@ -429,4 +429,22 @@ class CorrelationEngineTest extends TestCase
         $this->assertSame('new', Alert::findOrFail($result->createdIds[0])->status);
         Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'correlation broke');
     }
+
+    public function test_automatic_escalation_is_written_to_the_case_trail(): void
+    {
+        // FR-10: the case history must show every severity change, including the one correlation makes itself.
+        $failure = ['event_type' => 'auth_failure', 'username' => 'staff01', 'asset' => 'vpn-gw', 'source_ip' => '203.0.113.66'];
+        foreach (range(0, 4) as $i) {
+            $this->arrive($failure + ['detected_at' => $this->at($i)]);
+        }
+        $this->arrive(['event_type' => 'auth_success', 'username' => 'staff01', 'asset' => 'vpn-gw',
+            'source_ip' => '203.0.113.66', 'detected_at' => $this->at(5)]);
+
+        $case = Incident::sole()->incidentCase;
+        $row = ActivityLog::where('event', AuditEvent::CASE_SEVERITY_CHANGED)
+            ->where('subject_id', $case->id)->sole();
+
+        $this->assertTrue($row->properties['automatic']);
+        $this->assertSame(['from' => 'low', 'to' => 'high'], $row->properties['severity']);
+    }
 }

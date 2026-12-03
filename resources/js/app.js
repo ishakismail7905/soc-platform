@@ -9,5 +9,12 @@ import '@fontsource/jetbrains-mono/400.css';
 import * as bootstrap from 'bootstrap';
 import Chart from 'chart.js/auto';
 
+// Dashboard charts, drawn from JSON data blocks (no inline script).
+import './charts';
+
 window.bootstrap = bootstrap;
 window.Chart = Chart;
+// "Print" buttons (the case print page): no inline onclick, CSP allows only 'self' scripts.
+document.querySelectorAll('[data-print]').forEach((button) => {
+    button.addEventListener('click', () => window.print());
+});

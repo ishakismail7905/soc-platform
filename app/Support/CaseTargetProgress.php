@@ -37,6 +37,16 @@ final class CaseTargetProgress
         ];
     }
 
+    /** The acknowledgement target's length as an adjective: "15-minute", "4-hour", "1-working-day". */
+    public static function hyphenated(IncidentCase $case): string
+    {
+        $unit = $case->ack_unit ?? TargetUnit::Minutes;
+        $length = app(TargetCalculator::class)->length($case->timerStart(), $case->ack_due_at, $unit);
+        [$value] = explode(' ', $length, 2);
+
+        return $value.'-'.str_replace(' ', '-', rtrim($unit->label(), 's'));
+    }
+
     private static function row(string $name, Carbon $start, Carbon $due, ?TargetUnit $unit, ?Carbon $doneAt, Carbon $now): self
     {
         $calculator = app(TargetCalculator::class);

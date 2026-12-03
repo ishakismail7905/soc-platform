@@ -36,7 +36,12 @@
                     <span class="badge {{ $incident->severity->badgeClass() }}">{{ $incident->severity->label() }}</span>
                 </div>
                 <p class="small text-body-secondary mb-3">
-                    {{ $case?->reference() ?? 'No case' }} · Status: {{ $incident->status->label() }}
+                    @if ($case && auth()->user()->can('cases.view'))
+                        <a href="{{ route('cases.show', $case->id) }}">{{ $case->reference() }}</a>
+                    @else
+                        {{ $case?->reference() ?? 'No case' }}
+                    @endif
+                    · Status: {{ $incident->status->label() }}
                     @if ($incident->mergedInto)
                         · Merged into <a href="{{ route('incidents.show', $incident->mergedInto->id) }}">{{ $incident->mergedInto->reference() }}</a>
                     @endif

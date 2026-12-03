@@ -6,6 +6,8 @@ use App\Enums\AlertChannel;
 use App\Enums\Permission;
 use App\Models\User;
 use App\Services\AlertIngestor;
+use App\Support\ClientFilter;
+use App\Support\EscalationBanner;
 use App\Support\Navigation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -48,6 +50,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Every time the sidebar is drawn, give it the menu for the signed-in user's role.
         View::composer('layouts.partials.sidebar', fn ($view) => $view->with('navigation', Navigation::for(auth()->user())));
+
+        // FR-9: cases near or past target, for the people who assign cases (D-2).
+        View::composer('layouts.partials.escalation-banner', fn ($view) => $view->with('escalations', EscalationBanner::for(auth()->user())));
+
+        // "Client: All" chip (D-6) for all-client roles, on the dashboard.
+        View::composer('layouts.partials.topbar', fn ($view) => $view->with('clientChip', ClientFilter::chip(auth()->user())));
 
         Paginator::useBootstrapFive();
 

@@ -99,11 +99,7 @@
                         @php($cell = \App\Support\CaseTargetCell::for($case, $now))
                         <tr>
                             <td class="font-monospace small text-nowrap">
-                                @if (Route::has('cases.show'))
-                                    <a href="{{ route('cases.show', $case->id) }}">{{ $case->reference() }}</a>
-                                @else
-                                    {{ $case->reference() }}
-                                @endif
+                                <a href="{{ route('cases.show', $case->id) }}">{{ $case->reference() }}</a>
                             </td>
                             <td class="small">{{ $case->title }}</td>
                             <td><span class="badge {{ $case->severity->badgeClass() }}">{{ $case->severity->label() }}</span></td>
