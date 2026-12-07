@@ -123,7 +123,9 @@ class AlertIngestApiTest extends TestCase
         $this->assertSame(0, Alert::count());
 
         $logged = $this->rejections();
-        $this->assertCount(5, $logged);
+        // The first refusal from this address, and the revoked key, which has a count of its own.
+        // The others are counted but not written one by one (M-5, see DeferredFindingsTest).
+        $this->assertCount(2, $logged);
         $this->assertTrue($logged->every(fn ($l) => $l->properties['http'] === 401 && $l->properties['reason'] === 'unknown_key'));
         $this->assertStringNotContainsString(substr($revokedKey, 13), $logged->toJson());
     }

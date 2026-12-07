@@ -13,7 +13,8 @@ final class AuditDetail
 
         // PERMISSION_CHANGE: "role: soc_analyst → it_manager"
         if (isset($properties['field']) && array_key_exists('from', $properties)) {
-            return $properties['field'].': '.self::show($properties['from']).' → '.self::show($properties['to'] ?? null);
+            return $properties['field'].': '.self::show($properties['from']).' → '.self::show($properties['to'] ?? null)
+                .(isset($properties['reason']) ? ' · reason: '.self::show($properties['reason']) : '');
         }
 
         unset($properties['client_id'], $properties['target_role']); // shown in their own columns

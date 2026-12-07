@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Production and staging serve only HTTPS (NFR-1): every generated link uses https://.
-        if ($this->app->environment('production')) {
+        if ($this->app->environment(['production', 'staging'])) {
             URL::forceScheme('https');
         }
 
@@ -90,7 +91,9 @@ class AppServiceProvider extends ServiceProvider
             ->by('ip:'.$request->ip())->response($refuse('ip:'.$request->ip())));
 
         RateLimiter::for('alert-api-source', function (Request $request) use ($refuse) {
-            $key = 'source:'.$request->attributes->get('alert_source')?->id;
+            // Must run after source.key. Without a source every caller would share one count (F-10), so fail loudly.
+            $source = $request->attributes->get('alert_source') ?? throw new LogicException('The per-source limit ran before the key check.');
+            $key = 'source:'.$source->id;
 
             return Limit::perMinute(60)->by($key)->response($refuse($key));
         });

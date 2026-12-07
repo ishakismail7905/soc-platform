@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Admin\AlertSourceController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
-use App\Http\Controllers\Admin\PortalSettingsController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AlertTriageController;
@@ -47,7 +47,14 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
         Route::get('/portal/reports/{id}/download', [ReportController::class, 'download'])->middleware('can:portal.monthly_report')->name('portal.reports.download');
         Route::post('/portal/cases/{id}/comments', [PortalController::class, 'comment'])
             ->middleware(['can:portal.comment', 'throttle:portal-comment'])->name('portal.comments.store');
-        Route::put('/admin/settings/client-portal', PortalSettingsController::class)->middleware('can:settings.manage')->name('settings.portal');
+
+        // System Settings (wireframe 18, NFR-7). Super Admin only. Every change needs a reason and is logged.
+        Route::middleware('can:settings.manage')->prefix('admin/settings')->name('settings.')
+            ->controller(SettingsController::class)->group(function () {
+                Route::get('/', 'edit')->name('edit');
+                Route::put('/retention', 'retention')->name('retention');
+                Route::put('/client-portal', 'portal')->name('portal');
+            });
 
         // FR-14 reference pattern: scoped lookup, same 403 for missing and foreign records.
         Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');

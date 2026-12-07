@@ -407,18 +407,22 @@ class ClientPortalTest extends TestCase
         $this->assertFalse(Settings::get('portal.comments_enabled'));
         $admin = $this->superAdmin();
         $this->actingAs($admin);
-        $this->get(route('admin.clients.index'))->assertOk()->assertSee('Client portal')->assertSee('Turn comments on');
-        $this->put(route('settings.portal'), ['comments_enabled' => 'maybe'])->assertSessionHasErrors('comments_enabled');
+        $this->get(route('settings.edit'))->assertOk()->assertSee('Client portal')->assertSee('Turn comments on');
+        $this->get(route('admin.clients.index'))->assertOk()->assertDontSee('Turn comments on');
+        $reason = ['reason' => 'Agreed with the client'];
+        $this->put(route('settings.portal'), ['comments_enabled' => 'maybe', ...$reason])->assertSessionHasErrorsIn('portal', 'comments_enabled');
+        $this->put(route('settings.portal'), ['comments_enabled' => '1'])->assertSessionHasErrorsIn('portal', 'reason');
+        $this->assertFalse(Settings::get('portal.comments_enabled'));
 
-        $this->put(route('settings.portal'), ['comments_enabled' => '1'])->assertRedirect(route('admin.clients.index'));
+        $this->put(route('settings.portal'), ['comments_enabled' => '1', ...$reason])->assertRedirect(route('settings.edit'));
         $this->assertTrue(Settings::get('portal.comments_enabled'));
         $this->assertDatabaseHas('settings', ['key' => 'portal.comments_enabled', 'updated_by' => $admin->id]);
         $log = ActivityLog::where('event', 'SETTINGS_UPDATED')->sole();
-        $this->assertSame(['field' => 'portal.comments_enabled', 'from' => false, 'to' => true], $log->properties);
-        $this->get(route('admin.clients.index'))->assertSee('Turn comments off');
+        $this->assertSame(['field' => 'portal.comments_enabled', 'from' => false, 'reason' => 'Agreed with the client', 'to' => true], $log->properties);
+        $this->get(route('settings.edit'))->assertSee('Turn comments off');
 
         // Sending the same value again is not a change.
-        $this->put(route('settings.portal'), ['comments_enabled' => '1']);
+        $this->put(route('settings.portal'), ['comments_enabled' => '1', ...$reason]);
         $this->assertSame(1, ActivityLog::where('event', 'SETTINGS_UPDATED')->count());
 
         foreach ([Role::ItManager, Role::Auditor] as $role) {

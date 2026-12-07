@@ -4,6 +4,8 @@ namespace Tests\Feature\Ui;
 
 use App\Enums\Role;
 use App\Models\Client;
+use App\Models\User;
+use App\Support\Navigation;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -76,14 +78,17 @@ class AppShellTest extends TestCase
         }
     }
 
-    public function test_pages_not_built_yet_are_disabled_not_links(): void
+    /** Every page in the menus exists since Sprint 6, so no role sees a disabled item. */
+    public function test_every_menu_item_is_a_link(): void
     {
-        $this->signInAs(Role::SuperAdmin);
-        $html = $this->get('/dashboard')->getContent();
-
-        // System Settings arrives in Sprint 6. (Alert Queue and then Incident Cases were the example until Sprints 2 and 4 built them.)
-        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*System Settings/', $html);
-        $this->assertMatchesRegularExpression('/href="[^"]*\/cases"[^>]*>\s*Incident Cases/', $html);
+        foreach (Role::cases() as $role) {
+            $user = User::factory()->withRole($role)->create();
+            foreach (Navigation::for($user) as $section) {
+                foreach ($section['items'] as $item) {
+                    $this->assertNotNull($item['url'], "{$role->label()}: {$item['label']} has no page");
+                }
+            }
+        }
     }
 
     public function test_current_page_is_marked_active(): void

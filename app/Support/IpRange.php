@@ -48,6 +48,17 @@ final class IpRange
         ];
     }
 
+    /** The shortest usual spelling of a valid address; an IPv4 address written as IPv6 (::ffff:a.b.c.d) becomes IPv4. */
+    public static function canonical(string $ip): string
+    {
+        $packed = inet_pton($ip);
+        if (strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
+            $packed = substr($packed, 12);
+        }
+
+        return inet_ntop($packed);
+    }
+
     /** True when $ip lies inside $cidr. Invalid input on either side is never a match. */
     public static function contains(string $cidr, string $ip): bool
     {

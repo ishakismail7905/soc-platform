@@ -60,6 +60,7 @@ class AlertIngestor
                 $alert->forceFill($data + [
                     'client_id' => $clientId,
                     'alert_source_id' => $source?->id,
+                    'key_prefix' => $channel === AlertChannel::Api ? $source?->key_prefix : null, // the key it came in with
                     'channel' => $channel,
                     'source_tool' => $tool,
                     'status' => 'new',
@@ -103,7 +104,7 @@ class AlertIngestor
      * text, personal data or a secret pasted into the wrong field.
      *
      * @param  array{source?: ?AlertSource, client?: ?Client, filename?: string, sha256?: string,
-     *     key_prefix?: ?string, errors?: list<array{item?: int, row?: int, errors: array<string, string>}>}  $context
+     *     key_prefix?: ?string, attempts?: ?int, errors?: list<array{item?: int, row?: int, errors: array<string, string>}>}  $context
      */
     public function rejected(AlertChannel $channel, int $httpStatus, string $reason, array $context = []): void
     {
@@ -129,6 +130,7 @@ class AlertIngestor
             'source_id' => $source?->id,
             'source' => $source?->name,
             'key_prefix' => $context['key_prefix'] ?? null,
+            'attempts' => $context['attempts'] ?? null,
             'filename' => $context['filename'] ?? null,
             'sha256' => $context['sha256'] ?? null,
             'rejected' => count($context['errors'] ?? []) ?: null,

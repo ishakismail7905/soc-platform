@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\AlertChannel;
 use App\Models\ActivityLog;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -29,14 +30,20 @@ final class IngestionErrorLog
         $p = $log->properties ?? [];
         $base = [
             'time' => $log->occurred_at,
-            'channel' => ($p['channel'] ?? '') === 'upload' ? 'Upload' : 'API',
+            'channel' => AlertChannel::tryFrom($p['channel'] ?? '')?->label() ?? 'API',
             'http' => (int) ($p['http'] ?? 0),
         ];
-        $where = $p['filename'] ?? $p['source'] ?? (isset($p['key_prefix']) ? 'unknown key anx_'.$p['key_prefix'].'_…' : 'no valid key');
+        $where = $p['filename'] ?? $p['source'] ?? match (true) {
+            isset($p['key_prefix']) => 'unknown key anx_'.$p['key_prefix'].'_…',
+            // The per-address limit runs before any key is looked at.
+            ($p['reason'] ?? '') === 'rate_limited' && $log->ip_address !== null => 'IP address '.$log->ip_address,
+            default => 'no valid key',
+        };
 
         $errors = $p['errors'] ?? [];
         if ($errors === []) {
-            return collect([$base + ['where' => $where, 'reason' => self::reasonText($p['reason'] ?? '')]]);
+            return collect([$base + ['where' => $where, 'reason' => self::reasonText($p['reason'] ?? '')
+                .(isset($p['attempts']) ? " ({$p['attempts']} attempts from {$log->ip_address} within an hour)" : '')]]);
         }
 
         return collect($errors)->map(fn (array $e) => $base + [

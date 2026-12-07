@@ -18,7 +18,7 @@ class SecurityController extends Controller
 
         return view('security.edit', [
             'user' => $user,
-            'passwordConfirmed' => time() - $confirmedAt < (int) config('auth.password_timeout', 10800),
+            'passwordConfirmed' => time() - $confirmedAt < (int) config('auth.password_timeout'),
             'twoFactorOn' => $user->two_factor_confirmed_at !== null,
             'twoFactorPending' => $user->two_factor_secret !== null && $user->two_factor_confirmed_at === null,
             'roleRequiresTwoFactor' => $user->role?->requiresTwoFactor() ?? true,

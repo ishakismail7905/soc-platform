@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClientRequest;
 use App\Models\Client;
 use App\Services\ClientAdminService;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -68,7 +67,6 @@ class ClientController extends Controller
     {
         return view('admin.clients.index', $data + [
             'clients' => $this->allClients(),
-            'commentsEnabled' => Settings::get(Settings::PORTAL_COMMENTS),
         ]);
     }
 

@@ -51,9 +51,87 @@ services:
                 - '-p${DB_PASSWORD}'
             retries: 3
             timeout: 5s
+
+    # Staging (Plan 6, docs/operations/staging.md). Started only by docker/staging.sh; `sail up` ignores it.
+    staging-app: &staging
+        profiles: ['staging']
+        image: 'sail-8.5/app'
+        userns_mode: 'keep-id:uid=1337,gid=1000'
+        user: 'root'
+        restart: unless-stopped
+        entrypoint: ['bash', '/var/www/html/docker/staging/start.sh']
+        # --no-reload is needed for more than one worker.
+        command: ['php', 'artisan', 'serve', '--host=0.0.0.0', '--port=8000', '--no-reload']
+        environment:
+            APP_ENV: staging # makes Laravel read .env.staging
+            WWWUSER: '1337'
+            WWWGROUP: '1000'
+            XDEBUG_MODE: 'off'
+            PHP_CLI_SERVER_WORKERS: '4'
+        volumes:
+            - '.:/var/www/html:ro,z' # the website cannot change its own code
+            - './docker/staging/empty.env:/var/www/html/.env:ro,z' # hides the development passwords
+            - 'staging-storage:/var/www/html/storage'
+        networks:
+            sail: {}
+            proxy:
+                ipv4_address: 10.90.7.11
+        depends_on:
+            - mysql
+    scheduler:
+        <<: *staging
+        command: ['php', 'artisan', 'schedule:work']
+        # The admin database account and BACKUP_KEY: outside the project folder, only for this container.
+        env_file:
+            - path: '${SOC_SECRETS_FILE:-../soc-staging-secrets/admin.env}'
+              required: false
+        volumes:
+            - '.:/var/www/html:ro,z'
+            - './docker/staging/empty.env:/var/www/html/.env:ro,z'
+            - 'staging-storage:/var/www/html/storage'
+            # Only here, so someone who breaks into the website cannot touch them.
+            - 'staging-backups:/var/www/html/storage/app/private/backups'
+            - 'staging-anchors:/var/www/html/storage/app/private/anchors'
+            - 'staging-archive:/var/www/html/storage/app/private/archive'
+        # Compiled Blade views are PHP files. If both containers shared them, code planted by a broken-into
+        # website would run here, with the admin password.
+        tmpfs:
+            - '/var/www/html/storage/framework'
+        networks:
+            sail: {}
+    caddy:
+        profiles: ['staging']
+        image: 'docker.io/library/caddy:2-alpine'
+        restart: unless-stopped
+        ports:
+            - '${STAGING_BIND:-127.0.0.1}:8443:8443'
+            - '${STAGING_BIND:-127.0.0.1}:8081:8081'
+        volumes:
+            - './docker/staging/Caddyfile:/etc/caddy/Caddyfile:ro,z'
+            - 'staging-caddy:/data'
+        networks:
+            proxy: # not on the database's network
+                ipv4_address: 10.90.7.10 # TRUSTED_PROXIES in .env.staging
+        depends_on:
+            - staging-app
 networks:
     sail:
         driver: bridge
+    proxy:
+        driver: bridge
+        ipam:
+            config:
+                - subnet: 10.90.7.0/24
 volumes:
     sail-mysql:
+        driver: local
+    staging-storage:
+        driver: local
+    staging-backups:
+        driver: local
+    staging-anchors:
+        driver: local
+    staging-archive:
+        driver: local
+    staging-caddy:
         driver: local

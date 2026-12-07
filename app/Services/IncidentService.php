@@ -197,15 +197,17 @@ class IncidentService
      */
     public function recalculate(Incident $incident, ?User $actor = null): void
     {
-        $alerts = $incident->alerts()->where('status', 'linked')
-            ->get(['id', 'severity', 'event_type', 'correlation_rule', 'detected_at']);
-        if ($alerts->isEmpty()) {
+        // Aggregates, not the alerts themselves: this runs for every alert that joins, and a flood can
+        // put thousands of them in one incident (finding F-11).
+        $linked = fn () => $incident->alerts()->where('status', 'linked')->toBase();
+        $seen = $linked()->selectRaw('MIN(detected_at) AS first_seen, MAX(detected_at) AS last_seen')->first();
+        if ($seen->first_seen === null) {
             return;
         }
 
-        $severity = $this->highest($alerts->pluck('severity')->all());
+        $severity = $this->highest($linked()->distinct()->pluck('severity')->map(fn (string $s) => AlertSeverity::from($s))->all());
 
-        $escalated = $alerts->contains(fn (Alert $a) => $a->event_type === AlertEventType::AuthSuccess && $a->correlation_rule === RuleCode::R2);
+        $escalated = $linked()->where('event_type', AlertEventType::AuthSuccess->value)->where('correlation_rule', RuleCode::R2->value)->exists();
         $floor = $escalated ? CorrelationRule::where('code', RuleCode::R2->value)->first()?->escalate_to : null;
         if ($floor !== null) {
             $severity = $this->highest([$severity, $floor]);
@@ -213,8 +215,8 @@ class IncidentService
 
         $incident->forceFill([
             'severity' => $severity,
-            'first_seen_at' => $alerts->min('detected_at'),
-            'last_seen_at' => $alerts->max('detected_at'),
+            'first_seen_at' => $seen->first_seen,
+            'last_seen_at' => $seen->last_seen,
         ])->save();
 
         $this->followSeverity($incident, $severity, $actor);

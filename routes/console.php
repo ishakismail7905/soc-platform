@@ -19,3 +19,13 @@ Schedule::command('soc:check-targets')->everyMinute();
 Schedule::command('soc:generate-reports daily')->dailyAt('07:00')->timezone('Asia/Kuala_Lumpur');
 Schedule::command('soc:generate-reports weekly')->weeklyOn(1, '07:00')->timezone('Asia/Kuala_Lumpur');
 Schedule::command('soc:generate-reports monthly')->monthlyOn(1, '07:00')->timezone('Asia/Kuala_Lumpur');
+
+// NFR-3: keep the newest activity-log hash outside the database, so removed rows are noticed (Plan 6 D-4).
+Schedule::command('soc:audit-anchor')->hourly();
+
+// NFR-7: archive, then delete expired alerts. After the 07:00 reports, so they still count last month in full.
+Schedule::command('soc:retention')->dailyAt('08:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping();
+
+// NFR-10: an encrypted backup every night, the last 14 kept (D-3). Only where a backup key is set (staging).
+Schedule::command('soc:backup')->dailyAt('02:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping()
+    ->when(fn () => filled(config('soc.backup_key')));

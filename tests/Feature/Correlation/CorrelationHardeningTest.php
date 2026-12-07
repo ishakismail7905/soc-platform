@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Correlation;
 
+use App\Enums\AlertSeverity;
 use App\Enums\Role;
 use App\Enums\RuleCode;
 use App\Events\ActivityLogged;
@@ -9,6 +10,7 @@ use App\Models\Alert;
 use App\Models\AlertSource;
 use App\Models\Client;
 use App\Models\Incident;
+use App\Models\IncidentCase;
 use App\Services\CorrelationEngine;
 use App\Services\IncidentService;
 use App\Services\TriageService;
@@ -197,5 +199,33 @@ class CorrelationHardeningTest extends TestCase
 
         $this->assertContains(['event', 'occurred_at'], $columns('activity_logs'));
         $this->assertContains(['is_internal'], $columns('alert_sources'));
+    }
+
+    /**
+     * Finding F-11 (Sprint 6, timing on staging): every new alert loaded all alerts of its incident, so a
+     * burst that becomes one incident got slower with each alert (1,000 alerts took 59 of the allowed 60 s).
+     */
+    public function test_recalculating_a_large_incident_loads_no_alerts(): void
+    {
+        $incident = Incident::factory()->create();
+        IncidentCase::factory()->forIncident($incident)->create();
+        $first = now()->subHours(3)->startOfSecond();
+        Alert::factory()->count(60)->create(['client_id' => $incident->client_id, 'incident_id' => $incident->id, 'status' => 'linked',
+            'severity' => 'low', 'detected_at' => $first->copy()->addHour()]);
+        Alert::factory()->create(['client_id' => $incident->client_id, 'incident_id' => $incident->id, 'status' => 'linked', 'severity' => 'high', 'detected_at' => $first]);
+        // Not linked any more, so it must not count.
+        Alert::factory()->create(['client_id' => $incident->client_id, 'incident_id' => $incident->id, 'status' => 'false_positive', 'severity' => 'critical', 'detected_at' => now()]);
+
+        $loaded = 0;
+        Event::listen('eloquent.retrieved: '.Alert::class, function () use (&$loaded) {
+            $loaded++;
+        });
+        app(IncidentService::class)->recalculate($incident);
+
+        $this->assertSame(0, $loaded);
+        $incident->refresh();
+        $this->assertSame(AlertSeverity::High, $incident->severity);
+        $this->assertTrue($incident->first_seen_at->equalTo($first));
+        $this->assertTrue($incident->last_seen_at->equalTo($first->copy()->addHour()));
     }
 }

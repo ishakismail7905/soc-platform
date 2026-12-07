@@ -1,0 +1,8 @@
+NFR-4 ingestion on staging (7 Dec 2026), docs/uat/ingest-timing.sh: 10 requests of 100 alerts through
+HTTPS, Caddy and the restricted database account, stored and correlated. Limit: 60 s for 1,000 alerts.
+
+Before the fix of F-11 (all alerts of an incident loaded for every new alert):   58.9 s
+After:                                                                            14.4 s
+After, second run straight away (the same incident grows to 2,000 alerts):        21.2 s
+
+Page times are measured in the browser during UAT (docs/uat/uat-plan.md, UAT-12).

@@ -17,7 +17,7 @@
                         'Event time (source)' => $alert->detected_at_reported ?? $alert->detected_at->format('d M Y H:i:s').' MYT',
                         'Detected (MYT, UTC+8)' => $alert->detected_at->format('d M Y H:i:s'),
                         'Received (MYT, UTC+8)' => $alert->received_at->format('d M Y H:i:s'),
-                        'Source tool' => $alert->source_tool.($alert->channel->value === 'api' && $alert->source ? ' (API key anx_'.$alert->source->key_prefix.')' : ' ('.$alert->channel->label().')'),
+                        'Source tool' => $alert->source_tool.' ('.$alert->channel->label().($alert->key_prefix !== null ? ' key anx_'.$alert->key_prefix : '').')',
                         'Client · Asset' => ($alert->client?->name ?? 'Internal').' · '.$alert->asset.($alert->asset_type ? ' ('.$alert->asset_type->label().')' : ''),
                         'Event type / category' => $alert->event_type->label().($alert->category ? ' · '.$alert->category : ''),
                         'Username' => $alert->username ?? '—',

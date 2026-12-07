@@ -14,7 +14,8 @@ trait ReadsPdf
         $this->assertStringStartsWith('%PDF-', $pdf);
         $text = '';
 
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+        // dompdf writes plain \n here. Allowing \r too would cut off compressed data that ends in that byte.
+        preg_match_all('/stream\n(.*?)\nendstream/s', $pdf, $streams);
         foreach ($streams[1] as $stream) {
             $content = @gzuncompress($stream);
             $content = $content === false ? $stream : $content;
@@ -24,7 +25,7 @@ trait ReadsPdf
             $text .= $this->pdfStrings($content);
         }
 
-        $outside = preg_replace('/stream\r?\n.*?\r?\nendstream/s', '', $pdf);
+        $outside = preg_replace('/stream\n.*?\nendstream/s', '', $pdf);
 
         return $text.$this->pdfStrings($outside);
     }

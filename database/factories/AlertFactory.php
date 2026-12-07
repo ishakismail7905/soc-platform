@@ -52,6 +52,7 @@ class AlertFactory extends Factory
         return $this->state([
             'client_id' => $source->client_id,
             'alert_source_id' => $source->id,
+            'key_prefix' => $source->key_prefix,
             'channel' => AlertChannel::Api,
             'source_tool' => $source->name,
         ]);

@@ -79,6 +79,12 @@ final class AlertPayload
             }
         }
 
+        // One spelling per address, or the whitelist and the same-IP rules would see two attackers (Sprint 3 F6).
+        // The raw payload keeps what the source wrote.
+        foreach (['source_ip', 'destination_ip'] as $field) {
+            $data[$field] = $data[$field] === null ? null : IpRange::canonical($data[$field]);
+        }
+
         return [$data, []];
     }
 

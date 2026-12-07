@@ -1,0 +1,97 @@
+Sprint 6 data dictionary (2026-12-07): settings (new keys) and alerts (key_prefix, upload index)
+
+ laravel.settings .. 
+ Columns .. 6 
+ Size .. 32.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ key varchar, utf8mb4_unicode_ci .. varchar(100) 
+ value json .. json 
+ updated_by bigint, nullable .. bigint unsigned 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ primary id .. btree, primary 
+ settings_key_unique key .. btree, unique 
+ settings_updated_by_foreign updated_by .. btree 
+
+ Foreign Key .. On Update / On Delete 
+ settings_updated_by_foreign updated_by references id on users no action / restrict 
+
+
+ laravel.alerts .. 
+ Columns .. 33 
+ Size .. 352.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ client_id bigint, nullable .. bigint unsigned 
+ alert_source_id bigint, nullable .. bigint unsigned 
+ key_prefix char, nullable, utf8mb4_unicode_ci .. char(8) 
+ channel varchar, utf8mb4_unicode_ci .. varchar(20) 
+ source_tool varchar, utf8mb4_unicode_ci .. varchar(100) 
+ external_id varchar, nullable, utf8mb4_unicode_ci .. varchar(100) 
+ severity varchar, utf8mb4_unicode_ci .. varchar(10) 
+ severity_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ status varchar, utf8mb4_unicode_ci .. new varchar(20) 
+ incident_id bigint, nullable .. bigint unsigned 
+ correlation_rule varchar, nullable, utf8mb4_unicode_ci .. varchar(10) 
+ whitelist_entry_id bigint, nullable .. bigint unsigned 
+ triage_reason varchar, nullable, utf8mb4_unicode_ci .. varchar(500) 
+ triaged_by bigint, nullable .. bigint unsigned 
+ triaged_at datetime, nullable .. datetime 
+ title varchar, utf8mb4_unicode_ci .. varchar(200) 
+ description text, nullable, utf8mb4_unicode_ci .. text 
+ event_type varchar, utf8mb4_unicode_ci .. varchar(30) 
+ category varchar, nullable, utf8mb4_unicode_ci .. varchar(50) 
+ asset varchar, utf8mb4_unicode_ci .. varchar(255) 
+ asset_type varchar, nullable, utf8mb4_unicode_ci .. varchar(20) 
+ source_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_ip varchar, nullable, utf8mb4_unicode_ci .. varchar(45) 
+ destination_port smallint, nullable .. smallint unsigned 
+ username varchar, nullable, utf8mb4_unicode_ci .. varchar(255) 
+ detected_at datetime .. datetime 
+ detected_at_reported varchar, nullable, utf8mb4_unicode_ci .. varchar(40) 
+ received_at datetime .. datetime 
+ raw_payload longtext, utf8mb4_unicode_ci .. longtext 
+ raw_hash char, utf8mb4_unicode_ci .. char(64) 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ alerts_alert_source_id_external_id_unique alert_source_id, external_id btree, compound, unique 
+ alerts_client_id_received_at_index client_id, received_at .. btree, compound 
+ alerts_client_id_source_tool_external_id_index client_id, source_tool, external_id btree, compound 
+ alerts_corr_asset_index client_id, asset, detected_at .. btree, compound 
+ alerts_corr_event_index client_id, event_type, detected_at . btree, compound 
+ alerts_corr_ip_index client_id, source_ip, detected_at .. btree, compound 
+ alerts_corr_time_index client_id, detected_at .. btree, compound 
+ alerts_incident_id_foreign incident_id .. btree 
+ alerts_severity_index severity .. btree 
+ alerts_source_ip_detected_at_index source_ip, detected_at .. btree, compound 
+ alerts_status_index status .. btree 
+ alerts_triaged_by_foreign triaged_by .. btree 
+ alerts_whitelist_entry_id_foreign whitelist_entry_id .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ alerts_alert_source_id_foreign alert_source_id references id on alert_sources no action / restrict 
+ alerts_client_id_foreign client_id references id on clients no action / restrict 
+ alerts_incident_id_foreign incident_id references id on incidents no action / restrict 
+ alerts_triaged_by_foreign triaged_by references id on users no action / restrict 
+ alerts_whitelist_entry_id_foreign whitelist_entry_id references id on whitelist_entries no action / restrict 
+
+Setting keys: portal.comments_enabled (bool, false); retention.alerts_online_days (35-365, 90); retention.alerts_archive_years (1-3, 1); retention.cases_years (2-10, 2)
+
+Delete trigger on alerts:
+CREATE DEFINER=`sail`@`%` TRIGGER `alerts_block_delete` BEFORE DELETE ON `alerts` FOR EACH ROW BEGIN
+ IF @soc_retention_purge IS NULL OR USER() LIKE 'soc\_app%' OR OLD.received_at > NOW() - INTERVAL 34 DAY THEN
+ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'alerts are append-only';
+ END IF;
+ END

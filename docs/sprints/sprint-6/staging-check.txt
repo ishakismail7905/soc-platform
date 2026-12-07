@@ -1,0 +1,71 @@
+Staging check, 07 Dec 2026 22:36 +08
+
+-- HTTPS and headers
+PASS  plain HTTP goes to HTTPS
+      Location: https://soc.localhost:8443/login
+PASS  sign-in page opens over HTTPS
+      HTTP/2 200 
+PASS  HSTS
+      strict-transport-security: max-age=31536000; includeSubDomains
+PASS  CSP
+      content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri '
+PASS  session cookie is secure, HttpOnly, SameSite=strict
+      path=/; secure; httponly; samesite=strict
+PASS  no server or PHP version in the headers
+PASS  the .env file is not served
+      HTTP/2 404 
+PASS  a 13 MB upload is refused
+      HTTP/2 413 
+
+-- Failing closed: the database account is locked for a moment
+PASS  the error page is generic
+          <title>Something went wrong · Ardia Nexus SOC</title>
+PASS  it shows no SQL, path, account or stack trace
+PASS  the site is back
+      HTTP/2 200 
+
+-- Someone who controls the website
+PASS  cannot change the code
+      touch: cannot touch '/var/www/html/app/x': Read-only file system
+PASS  does not see the development passwords
+      1 /var/www/html/.env
+PASS  has no admin password or backup key
+      0
+PASS  sees no backup, anchor or archive files
+      0
+PASS  cannot plant code that the scheduler would run
+      0
+PASS  database refuses: TRUNCATE TABLE activity_logs
+      SQLSTATE[42000]: Syntax error or access violation: 1142 DROP command denied to user 'soc_app'@'10.89.0.11' for table 'activity_logs' (Connection: mysq
+PASS  database refuses: DROP TABLE alerts
+      SQLSTATE[42000]: Syntax error or access violation: 1142 DROP command denied to user 'soc_app'@'10.89.0.11' for table 'alerts' (Connection: mysql, Host
+PASS  database refuses: DROP TRIGGER activity_logs_block_delete
+      SQLSTATE[42000]: Syntax error or access violation: 1142 TRIGGER command denied to user 'soc_app'@'10.89.0.11' for table 'activity_logs' (Connection: m
+PASS  database refuses: ALTER TABLE cases ADD x INT
+      SQLSTATE[42000]: Syntax error or access violation: 1142 ALTER command denied to user 'soc_app'@'10.89.0.11' for table 'cases' (Connection: mysql, Host
+
+-- Ordinary work with the restricted account (simulated alerts, fictional client)
+PASS  alerts are stored and correlated
+      Created 51 simulated alerts from VPN-GW.
+PASS  a monthly PDF report is made
+      Already made: Monthly client report, Client A, November 2026
+
+-- Retention with the two real accounts: one alert dated 100 days ago
+PASS  the dry run finds it
+      1 alert would be archived and deleted.
+PASS  it is archived and deleted
+      Alerts archived and deleted: 1
+PASS  both steps are in the activity log
+      RETENTION_ARCHIVED,RETENTION_PURGED
+
+-- Audit anchor, backup and restore check
+PASS  anchor written
+      Anchored entry id 30: 55eb7a1dc0e840a8e6a21600bb42180a7e2928c8a7e177c4b6aae726b755646b
+PASS  audit chain
+      OK: 30 entries verified
+PASS  backup
+      Backup 20261207-223653 made. Check it with: soc:restore 20261207-223653
+PASS  restore check
+      Restore check passed: every table complete, 30 activity-log entries verified, 5 anchors matched, 3 evidence and report files match their hashes.
+
+All checks passed.

@@ -1,0 +1,36 @@
+# HTTPS for staging (NFR-1, NFR-6). Certificates come from Caddy's own local CA; its root certificate
+# is installed once on the laptop (docs/operations/staging.md).
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://soc.localhost:8443 {
+	tls internal
+
+	# Evidence files are at most 10 MB; the application checks each limit again.
+	request_body {
+		max_size 12MB
+	}
+
+	header {
+		# Files served without passing the application get these too ("?" = only if not set already).
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		# Do not tell which software and version is running.
+		-Server
+		-X-Powered-By
+		-Via
+		defer
+	}
+
+	reverse_proxy staging-app:8000
+}
+
+# Plain HTTP only sends the browser to HTTPS.
+http://soc.localhost:8081 {
+	redir https://soc.localhost:8443{uri} 308
+}

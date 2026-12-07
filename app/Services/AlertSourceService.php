@@ -52,9 +52,8 @@ class AlertSourceService
     /** Issue a new key; the old one stops working at once. */
     public function rotateKey(AlertSource $source, User $actor): string
     {
-        $this->refuseIfLocked($source);
-
         return DB::transaction(function () use ($source, $actor) {
+            $this->lockForChange($source);
             $oldPrefix = $source->key_prefix;
             [$prefix, $key] = $this->newKey();
 
@@ -77,9 +76,8 @@ class AlertSourceService
     /** Permanent: a revoked key can never come back. Register a new source instead. */
     public function revoke(AlertSource $source, User $actor): void
     {
-        $this->refuseIfLocked($source);
-
         DB::transaction(function () use ($source, $actor) {
+            $this->lockForChange($source);
             $source->forceFill(['revoked_at' => now()])->save();
 
             $this->logger->log(AuditEvent::SOURCE_REVOKED, $source, [
@@ -111,9 +109,14 @@ class AlertSourceService
         return preg_match(self::KEY_PATTERN, $plainKey, $m) ? $m[1] : null;
     }
 
-    /** The internal source (revoking it would silence lockout alerts) and revoked ones cannot change. */
-    private function refuseIfLocked(AlertSource $source): void
+    /**
+     * The internal source (revoking it would silence lockout alerts) and revoked ones cannot change.
+     * Decided on the locked row, not on the copy loaded with the request: a double click, or a revoke
+     * in another tab, may have changed it since (Sprint 2 M-1).
+     */
+    private function lockForChange(AlertSource $source): void
     {
+        $source->setRawAttributes(AlertSource::whereKey($source->id)->lockForUpdate()->firstOrFail()->getAttributes(), true);
         abort_if($source->is_internal || $source->isRevoked(), 403);
     }
 

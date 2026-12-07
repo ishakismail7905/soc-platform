@@ -36,6 +36,15 @@ return [
         'near_percent' => 75,
     ],
 
+    // The connection for the retention purge and backups (Plan 6). Never used by a web request.
+    'admin_connection' => env('SOC_ADMIN_CONNECTION', 'mysql_admin'),
+
+    // Backups (Plan 6 D-3): 32 random bytes in base64, kept apart from APP_KEY and from the backups.
+    'backup_key' => env('BACKUP_KEY'),
+    'backup_copies' => 14,
+    // Scratch database for the restore check. Emptied and dropped by soc:restore, so never a real one.
+    'restore_database' => env('SOC_RESTORE_DATABASE', 'soc_restore_check'),
+
     // NFR1: Content Security Policy header. Off locally for the Vite dev server.
     'csp_enabled' => (bool) env('SOC_CSP_ENABLED', true),
 

@@ -135,6 +135,18 @@ final class AuditEvent
     // A report file is missing or no longer matches the size and SHA-256 recorded when it was made; it was not sent.
     public const REPORT_INTEGRITY_FAILED = 'REPORT_INTEGRITY_FAILED';
 
+    // Sprint 6: operations (NFR-7, NFR-10). The newest log hash was written outside the database.
+    public const AUDIT_ANCHORED = 'AUDIT_ANCHORED';
+
+    // Expired alerts were written to an archive file; then deleted from the database (or an expired file was deleted).
+    public const RETENTION_ARCHIVED = 'RETENTION_ARCHIVED';
+
+    public const RETENTION_PURGED = 'RETENTION_PURGED';
+
+    public const BACKUP_CREATED = 'BACKUP_CREATED';
+
+    public const BACKUP_RESTORED = 'BACKUP_RESTORED';
+
     /** Every event code, for the activity-log filter and its validation. @return list<string> */
     public static function all(): array
     {
