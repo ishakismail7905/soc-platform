@@ -7,16 +7,16 @@
                 <tr>
                     <th scope="col">Alert</th>
                     <th scope="col">Time (MYT)</th>
-                    <th scope="col">Asset</th>
+                    @unless ($compact ?? false)<th scope="col">Asset</th>@endunless
                     <th scope="col">Severity</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($alerts as $alert)
                     <tr>
-                        <td class="font-monospace"><a href="{{ route('alerts.show', $alert->id) }}">{{ $alert->reference() }}</a></td>
+                        <td class="font-monospace text-nowrap"><a href="{{ route('alerts.show', $alert->id) }}">{{ $alert->reference() }}</a></td>
                         <td class="text-nowrap">{{ $alert->detected_at->copy()->setTimezone(config('app.timezone'))->format('d M H:i') }}</td>
-                        <td>{{ $alert->asset ?? '—' }}</td>
+                        @unless ($compact ?? false)<td>{{ $alert->asset ?? '—' }}</td>@endunless
                         <td><span class="badge {{ $alert->severity->badgeClass() }}">{{ $alert->severity->label() }}</span></td>
                     </tr>
                 @endforeach

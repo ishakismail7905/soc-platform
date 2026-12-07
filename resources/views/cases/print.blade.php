@@ -24,7 +24,7 @@
         {{ $case->client?->name ?? 'Internal (SOC Platform)' }} · Opened {{ $local($case->opened_at) }} MYT
     </p>
 
-    <h2 class="h6 fw-bold">Case details</h2>
+    <h2 class="card-title">Case details</h2>
     <table class="table table-sm small">
         <tbody>
             <tr><th scope="row">Assigned analyst</th><td>{{ $case->assignee?->name ?? 'Unassigned' }}</td></tr>
@@ -36,17 +36,17 @@
         </tbody>
     </table>
 
-    <h2 class="h6 fw-bold">Linked alerts</h2>
+    <h2 class="card-title">Linked alerts</h2>
     @include('cases.partials.alerts-table')
 
-    <h2 class="h6 fw-bold mt-3">Timeline (oldest first, MYT)</h2>
+    <h2 class="card-title mt-3">Timeline (oldest first, MYT)</h2>
     <ul class="small">
         @foreach ($timeline as $entry)
             <li>{{ $local($entry['at']) }} · {{ $entry['text'] }} · {{ $entry['who'] }}</li>
         @endforeach
     </ul>
 
-    <h2 class="h6 fw-bold">Evidence</h2>
+    <h2 class="card-title">Evidence</h2>
     @if ($evidence->isEmpty())
         <p class="small">None.</p>
     @else
@@ -58,7 +58,7 @@
     @endif
 
     @if ($case->resolved_at)
-        <h2 class="h6 fw-bold">Resolution</h2>
+        <h2 class="card-title">Resolution</h2>
         <dl class="small">
             <dt>Root cause</dt><dd class="text-pre-wrap">{{ $case->root_cause }}</dd>
             <dt>Resolution summary</dt><dd class="text-pre-wrap">{{ $case->resolution_summary }}</dd>

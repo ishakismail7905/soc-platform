@@ -18,11 +18,11 @@
 @enderror
 
 <div class="row g-3">
-    <div class="col-xl-7">
-        <div class="card border-0 shadow-sm h-100">
+    <div class="col-xl-8">
+        <div class="card h-100">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0 me-auto">Alert sources and API keys</h2>
+                    <h2 class="card-title mb-0 me-auto">Alert sources and API keys</h2>
                     <a href="{{ route('sources.create') }}" class="btn btn-dark btn-sm">+ Register source</a>
                 </div>
                 <div class="table-responsive">
@@ -41,16 +41,16 @@
                         <tbody>
                             @foreach ($sources as $s)
                                 <tr>
-                                    <td>{{ $s->name }}</td>
-                                    <td>{{ $s->client?->name ?? 'Internal' }}</td>
+                                    <td class="text-nowrap">{{ $s->name }}</td>
+                                    <td class="text-nowrap">{{ $s->client?->name ?? 'Internal' }}</td>
                                     <td class="small">{{ $s->type->label() }}</td>
                                     <td class="font-monospace small">{{ $s->is_internal ? 'in-process only' : $s->maskedKey() }}</td>
-                                    <td class="small">{{ $s->last_seen_at?->format('d M H:i') ?? '—' }}</td>
+                                    <td class="text-nowrap">{{ $s->last_seen_at?->format('d M H:i') ?? '—' }}</td>
                                     <td>
                                         @if ($s->isRevoked())
-                                            <span class="badge text-bg-secondary">Revoked</span>
+                                            <span class="status status-off">Revoked</span>
                                         @else
-                                            <span class="badge text-bg-success">Active</span>
+                                            <span class="status status-on">Active</span>
                                         @endif
                                     </td>
                                     <td class="text-end">
@@ -83,16 +83,16 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="border border-dark rounded p-2 small">
+                <div class="note-box">
                     A new key is shown once, then stored hashed. Each key belongs to one client, so every alert it
-                    sends inherits that client (FR-14). Manage = rotate or revoke. The SOC Platform source carries
+                    sends inherits that client. Manage = rotate or revoke. The SOC Platform source carries
                     the system's own security events and cannot be changed.
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-xl-5">
+    <div class="col-xl-4">
         @if ($panel === 'create')
             @include('admin.sources.partials.form')
         @else

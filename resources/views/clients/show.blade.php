@@ -4,7 +4,7 @@
 @section('title', $client->name)
 
 @section('content')
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
         <dl class="row small mb-3">
             <dt class="col-sm-3 fw-normal text-body-secondary">Code</dt>

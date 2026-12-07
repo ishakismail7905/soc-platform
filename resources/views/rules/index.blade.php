@@ -12,10 +12,10 @@
     </div>
 @endif
 
-<div class="card border-0 shadow-sm mb-3">
+<div class="card mb-3">
     <div class="card-body">
         <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
-            <h2 class="h6 fw-bold mb-0 me-auto">Rules R1–R4</h2>
+            <h2 class="card-title mb-0 me-auto">Rules R1–R4</h2>
             <span class="small text-body-secondary">Thresholds and windows are settings, not hard-coded</span>
         </div>
         <div class="table-responsive">
@@ -36,23 +36,23 @@
                         <tr>
                             <td>
                                 @if ($rule->enabled)
-                                    <span class="badge text-bg-success">On</span>
+                                    <span class="status status-on">On</span>
                                 @else
-                                    <span class="badge text-bg-secondary">Off</span>
+                                    <span class="status status-off">Off</span>
                                 @endif
                             </td>
                             <td class="text-nowrap">{{ $code }} {{ $rule->code->label() }}</td>
-                            <td class="small">{{ $rule->condition() }}</td>
+                            <td class="title-fit">{{ $rule->condition() }}</td>
                             <td class="text-nowrap">{{ $rule->thresholdLabel() }}</td>
                             <td class="text-nowrap">{{ $rule->windowLabel() }}</td>
                             <td>
-                                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                                <div class="d-flex gap-2 justify-content-end">
                                     <form method="POST" action="{{ route('rules.toggle', $code) }}" class="d-flex gap-1">
                                         @csrf
                                         <input type="hidden" name="enabled" value="{{ $rule->enabled ? 0 : 1 }}">
                                         <label for="toggle-reason-{{ $code }}" class="visually-hidden">Reason for turning {{ $code }} {{ $rule->enabled ? 'off' : 'on' }}</label>
-                                        <input id="toggle-reason-{{ $code }}" name="reason" class="form-control form-control-sm" maxlength="500" required placeholder="Reason">
-                                        <button type="submit" class="btn btn-sm text-nowrap {{ $rule->enabled ? 'btn-outline-danger' : 'btn-outline-success' }}">
+                                        <input id="toggle-reason-{{ $code }}" name="reason" class="form-control form-control-sm reason-fit" maxlength="500" required placeholder="Reason">
+                                        <button type="submit" class="btn btn-sm text-nowrap btn-outline-dark">
                                             {{ $rule->enabled ? 'Turn off' : 'Turn on' }}
                                         </button>
                                     </form>
@@ -69,9 +69,9 @@
 
 <div class="row g-3">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Fixed system rules (not editable)</h2>
+                <h2 class="card-title mb-3">Fixed system rules (not editable)</h2>
                 <dl class="row small mb-0">
                     <dt class="col-sm-4 fw-normal text-body-secondary">Auto-case</dt>
                     <dd class="col-sm-8">Any Critical alert, or malware detected on a server, skips correlation and opens or joins a case immediately</dd>
@@ -89,10 +89,10 @@
     </div>
 
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0 me-auto">Whitelist (preview)</h2>
+                    <h2 class="card-title mb-0 me-auto">Whitelist (preview)</h2>
                     <a href="{{ route('rules.whitelist') }}#add" class="btn btn-outline-dark btn-sm">+ Add IP / CIDR</a>
                 </div>
                 @include('rules.partials.whitelist-table', ['entries' => $whitelist, 'withRemove' => false])

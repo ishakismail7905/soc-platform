@@ -1,5 +1,5 @@
 {{-- Daily and weekly summary: internal, all clients. --}}
-<h3 class="h6 fw-bold">Overview</h3>
+<h3 class="card-title">Overview</h3>
 <table class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Alerts received</th><td>{{ $alerts }} (in {{ $incidents }} {{ $incidents === 1 ? 'incident' : 'incidents' }})</td></tr>
@@ -10,16 +10,16 @@
     </tbody>
 </table>
 
-<h3 class="h6 fw-bold">Alert trend</h3>
+<h3 class="card-title">Alert trend</h3>
 @include('reports.body.trend', ['stepHeading' => count($trend) === 7 ? 'Day' : 'Time (MYT)'])
 
-<h3 class="h6 fw-bold">Cases opened, by severity</h3>
+<h3 class="card-title">Cases opened, by severity</h3>
 @include('reports.body.severity')
 
-<h3 class="h6 fw-bold">Open and in-progress cases when this report was made, by severity</h3>
+<h3 class="card-title">Open and in-progress cases when this report was made, by severity</h3>
 @include('reports.body.severity', ['severity' => $activeNow])
 
-<h3 class="h6 fw-bold">By client</h3>
+<h3 class="card-title">By client</h3>
 @if ($clients === [])
     <p class="small">No activity.</p>
 @else
@@ -35,7 +35,7 @@
 
 @foreach ($top as $heading => $rows)
     @continue($rows === [])
-    <h3 class="h6 fw-bold">Top {{ $heading }}</h3>
+    <h3 class="card-title">Top {{ $heading }}</h3>
     <table class="table table-sm small">
         <tbody>
             @foreach ($rows as $row)
@@ -45,7 +45,7 @@
     </table>
 @endforeach
 
-<h3 class="h6 fw-bold">Cases opened</h3>
+<h3 class="card-title">Cases opened</h3>
 @if ($cases->isEmpty())
     <p class="small">None.</p>
 @else

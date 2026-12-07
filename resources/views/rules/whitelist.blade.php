@@ -14,9 +14,9 @@
 
 <div class="row g-3">
     <div class="col-xl-8">
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Whitelist</h2>
+                <h2 class="card-title mb-3">Whitelist</h2>
                 @include('rules.partials.whitelist-table', ['entries' => $entries, 'withRemove' => true])
                 @include('rules.partials.whitelist-note')
                 <p class="small text-body-secondary mb-0">Expired entries stop suppressing on their own. Removed entries leave this list; the Change history tab keeps the record.</p>
@@ -25,9 +25,9 @@
     </div>
 
     <div class="col-xl-4">
-        <div class="card border-0 shadow-sm" id="add">
+        <div class="card" id="add">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">+ Add IP / CIDR</h2>
+                <h2 class="card-title mb-3">+ Add IP / CIDR</h2>
 
                 @if ($errors->any())
                     <div class="alert alert-danger py-2 small" role="alert">

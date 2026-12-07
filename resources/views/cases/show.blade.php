@@ -20,12 +20,12 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<div class="card border-0 shadow-sm mb-3">
+<div class="card mb-3">
     <div class="card-body">
         <div class="d-flex align-items-start gap-2 mb-1">
             <h2 class="h5 fw-bold mb-0 me-auto">{{ $case->reference() }} · {{ $case->title }}</h2>
             <span class="badge {{ $case->severity->badgeClass() }}">{{ $case->severity->label() }}</span>
-            <span class="badge rounded-pill border text-body">{{ $case->status->label() }}</span>
+            <span class="status">{{ $case->status->label() }}</span>
         </div>
         <p class="small text-body-secondary mb-3">
             {{ $case->client?->name ?? 'Internal (SOC Platform)' }}
@@ -80,7 +80,7 @@
                     .
                 @endif
             @elseif ($case->status === \App\Enums\CaseStatus::Open)
-                Not acknowledged yet{{ $case->assignee ? '; assigned to '.$case->assignee->name : '; waiting for the IT Manager to assign it' }}.
+                Not acknowledged yet{{ $case->assignee ? '; assigned to '.rtrim($case->assignee->name, '.') : '; waiting for the IT Manager to assign it' }}.
             @endif
             @if ($isAnalyst)
                 Assign, change severity and close are not available to this role.
@@ -108,12 +108,12 @@
         </ul>
 
         @if ($tab === 'timeline')
-            <div class="card border-0 shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body">
-                    <h3 class="h6 fw-bold mb-3">Investigation timeline</h3>
-                    <ul class="list-unstyled small mb-3">
+                    <h3 class="card-title mb-3">Investigation timeline</h3>
+                    <ul class="timeline mb-3">
                         @foreach ($timeline as $entry)
-                            <li class="mb-2">
+                            <li>
                                 <span class="fw-semibold">{{ $short($entry['at']) }}</span>
                                 · {{ $entry['text'] }} · <span class="text-body-secondary">{{ $entry['who'] }}</span>
                             </li>
@@ -128,7 +128,7 @@
                             <textarea id="body" name="body" rows="3" maxlength="5000" required
                                       class="form-control form-control-sm mb-2 @error('body') is-invalid @enderror"
                                       placeholder="Internal note (never shown to Client Viewer)">{{ old('body') }}</textarea>
-                            <div class="d-flex align-items-center gap-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
                                 <label for="kind" class="visually-hidden">Type</label>
                                 <select id="kind" name="kind" class="form-select form-select-sm w-auto">
                                     <option value="note" @selected(old('kind') !== 'action')>Note</option>
@@ -142,9 +142,9 @@
                 </div>
             </div>
 
-            <div class="card border-0 shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body">
-                    <h3 class="h6 fw-bold mb-3">Client data involved?</h3>
+                    <h3 class="card-title mb-3">Client data involved?</h3>
                     @if ($canWork && $working)
                         <form method="POST" action="{{ route('cases.client-data', $case->id) }}" class="d-flex flex-wrap align-items-center gap-3 small">
                             @csrf
@@ -162,14 +162,14 @@
                     @else
                         <p class="small mb-0">Client data involved: {{ $case->client_data_involved === null ? 'Not answered yet' : ($case->client_data_involved ? 'Yes' : 'No') }}</p>
                     @endif
-                    <p class="small text-body-secondary mt-2 mb-0">Answering Yes flags the case for the IT Manager, who decides on client notification with the CEO (screen 12).</p>
+                    <p class="small text-body-secondary mt-2 mb-0">Answering Yes flags the case for the IT Manager, who decides on client notification with the CEO.</p>
                 </div>
             </div>
 
             @if ($canWork && $case->status === \App\Enums\CaseStatus::InProgress)
-                <div class="card border-0 shadow-sm mb-3" id="resolve">
+                <div class="card mb-3" id="resolve">
                     <div class="card-body">
-                        <h3 class="h6 fw-bold mb-3">Resolve case (all fields required)</h3>
+                        <h3 class="card-title mb-3">Resolve case (all fields required)</h3>
                         <form method="POST" action="{{ route('cases.resolve', $case->id) }}">
                             @csrf
                             <label for="root_cause" class="form-label small fw-semibold">Root cause</label>
@@ -185,9 +185,9 @@
             @endif
 
             @if ($case->resolved_at && ! $reviewing)
-                <div class="card border-0 shadow-sm mb-3">
+                <div class="card mb-3">
                     <div class="card-body small">
-                        <h3 class="h6 fw-bold mb-3">Resolution</h3>
+                        <h3 class="card-title mb-3">Resolution</h3>
                         <dl class="mb-0">
                             <dt>Root cause</dt><dd class="text-pre-wrap">{{ $case->root_cause }}</dd>
                             <dt>Resolution summary (shared with Client Viewer)</dt><dd class="text-pre-wrap">{{ $case->resolution_summary }}</dd>
@@ -199,9 +199,9 @@
             @endif
 
             @if ($defaultSummary !== null)
-                <div class="card border-0 shadow-sm mb-3" id="client-summary">
+                <div class="card mb-3" id="client-summary">
                     <div class="card-body small">
-                        <h3 class="h6 fw-bold mb-2">Client summary (shown in the client portal)</h3>
+                        <h3 class="card-title mb-2">Client summary (shown in the client portal)</h3>
                         <p class="mb-2">{{ $case->client_summary ?? $defaultSummary }}@if ($case->client_summary === null) <span class="text-body-secondary">(default wording)</span>@endif</p>
                         @if ($canEditSummary)
                             <form method="POST" action="{{ route('cases.client-summary', $case->id) }}">
@@ -221,9 +221,9 @@
             @endif
 
             @if ($defaultSummary !== null || $clientComments->isNotEmpty())
-                <div class="card border-0 shadow-sm mb-3" id="client-comments">
+                <div class="card mb-3" id="client-comments">
                     <div class="card-body small">
-                        <h3 class="h6 fw-bold mb-2">Client comments</h3>
+                        <h3 class="card-title mb-2">Client comments</h3>
                         @forelse ($clientComments as $comment)
                             <div class="border-bottom py-2">
                                 <div><span class="fw-semibold">{{ $local($comment->created_at)->format('d M H:i') }}</span> · {{ $comment->user?->name }}</div>
@@ -236,13 +236,13 @@
                 </div>
             @endif
         @elseif ($tab === 'alerts')
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body">
                     @include('cases.partials.alerts-table')
                 </div>
             </div>
         @elseif ($tab === 'evidence')
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body">
                     @if ($evidence->isEmpty())
                         <p class="small text-body-secondary">No evidence attached yet.</p>
@@ -289,7 +289,7 @@
                 </div>
             </div>
         @else
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body">
                     <p class="small text-body-secondary">This case's entries in the hash-chained activity log. They cannot be edited or deleted.</p>
                     <div class="table-responsive">
@@ -322,27 +322,27 @@
     </div>
 
     <div class="col-xl-4">
-        <div class="card border-0 shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body small">
-                <h3 class="h6 fw-bold mb-3">Response targets</h3>
+                <h3 class="card-title mb-3">Response targets</h3>
                 @if ($progress === null)
                     <p class="mb-0 text-body-secondary">No response target: this case opened before targets existed.</p>
                 @else
                     @foreach ($progress as $key => $row)
-                        <div class="d-flex mb-1">
+                        <div class="d-flex flex-wrap gap-2 mb-1">
                             <label for="target-{{ $key }}" class="me-auto">{{ $row->heading }}</label>
-                            <span class="fw-semibold">@if ($row->alarm)<span class="badge border border-2 border-dark text-dark">{{ $row->state }}</span>@else{{ $row->state }}@endif</span>
+                            <span class="fw-semibold @if ($row->breached) text-danger @endif">{{ $row->state }}</span>
                         </div>
-                        <progress id="target-{{ $key }}" class="target-progress w-100 mb-3" max="100" value="{{ $row->percent }}">{{ $row->percent }}%</progress>
+                        <span class="clock mb-3 @if ($row->breached) clock-breached @elseif ($row->alarm) clock-near @endif"><progress id="target-{{ $key }}" max="100" value="{{ $row->percent }}">{{ $row->percent }}%</progress></span>
                     @endforeach
-                    <p class="text-body-secondary mb-0">Highlighted at {{ config('soc.targets.near_percent') }}%; the monitor stops once the case is Resolved or Closed.</p>
+                    <p class="text-body-secondary mb-0">The notch marks {{ config('soc.targets.near_percent') }}%, where the case is highlighted; the monitor stops once the case is Resolved or Closed.</p>
                 @endif
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body small">
-                <h3 class="h6 fw-bold mb-3">Case details</h3>
+                <h3 class="card-title mb-3">Case details</h3>
                 <dl class="mb-0">
                     <div class="row py-2 border-bottom">
                         <dt class="col-5 fw-normal text-body-secondary">Assigned analyst</dt>
@@ -368,10 +368,10 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
-                <h3 class="h6 fw-bold mb-3">Linked alerts</h3>
-                @include('cases.partials.alerts-table')
+                <h3 class="card-title mb-3">Linked alerts</h3>
+                @include('cases.partials.alerts-table', ['compact' => true])
             </div>
         </div>
     </div>

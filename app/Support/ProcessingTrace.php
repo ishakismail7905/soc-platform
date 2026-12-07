@@ -34,7 +34,7 @@ final class ProcessingTrace
         $entry = $alert->whitelistEntry;
         if ($entry !== null) {
             $steps[] = ['Source IP on whitelist?', "Yes → {$entry->cidr} ({$entry->label})"];
-            $steps[] = ['Stored as Suppressed: no incident or case is opened (FR-4)', 'Suppressed'];
+            $steps[] = ['Stored as Suppressed: no incident or case is opened', 'Suppressed'];
 
             return $steps;
         }

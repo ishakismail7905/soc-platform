@@ -3,8 +3,8 @@
 @section('title', 'Account security')
 
 @section('content')
-<div class="card shadow-sm border-0 mb-3">
-    <div class="card-body p-4">
+<div class="card mb-3">
+    <div class="card-body">
         <h1 class="h4 mb-1">Account security</h1>
         <p class="text-body-secondary small mb-0">Signed in as {{ $user->email }}</p>
     </div>
@@ -18,8 +18,8 @@
 @endif
 
 {{-- 1. Password --}}
-<div class="card shadow-sm border-0 mb-3">
-    <div class="card-body p-4">
+<div class="card mb-3">
+    <div class="card-body">
         <h2 class="h5 mb-1">Change password</h2>
         <p class="text-body-secondary small mb-3">
             @if ($user->must_change_password)
@@ -48,17 +48,17 @@
                 <label for="password_confirmation" class="form-label">Repeat new password</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" class="form-control" autocomplete="new-password" required>
             </div>
-            <button type="submit" class="btn btn-primary w-100">Change password</button>
+            <button type="submit" class="btn btn-dark w-100">Change password</button>
         </form>
     </div>
 </div>
 
 {{-- 2. Two-factor --}}
-<div class="card shadow-sm border-0 mb-3">
-    <div class="card-body p-4">
+<div class="card mb-3">
+    <div class="card-body">
         @if ($twoFactorOn)
             <h2 class="h5 mb-1">Two-factor authentication</h2>
-            <p class="small mb-3"><span class="badge text-bg-success">On</span> Sign-in asks for a code from your authenticator app.</p>
+            <p class="small mb-3"><span class="status status-on">On</span> Sign-in asks for a code from your authenticator app.</p>
 
             @if ($showRecoveryCodes)
                 <div class="alert alert-warning py-2 small" role="alert">
@@ -71,7 +71,7 @@
                 </ul>
             @endif
 
-            <a href="{{ route('dashboard') }}" class="btn btn-primary w-100 mb-2">Continue to dashboard</a>
+            <a href="{{ route('dashboard') }}" class="btn btn-dark w-100 mb-2">Continue to dashboard</a>
 
             @unless ($roleRequiresTwoFactor)
                 <form method="POST" action="{{ url('/user/two-factor-authentication') }}">
@@ -97,7 +97,7 @@
                 @csrf
                 <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"
                        class="form-control form-control-lg font-monospace text-center mb-3" aria-label="6-digit code" required>
-                <button type="submit" class="btn btn-primary w-100">Confirm and save recovery codes</button>
+                <button type="submit" class="btn btn-dark w-100">Confirm and save recovery codes</button>
             </form>
 
         @else
@@ -110,7 +110,7 @@
             @if ($passwordConfirmed)
                 <form method="POST" action="{{ url('/user/two-factor-authentication') }}">
                     @csrf
-                    <button type="submit" class="btn btn-primary w-100">Start setup</button>
+                    <button type="submit" class="btn btn-dark w-100">Start setup</button>
                 </form>
             @else
                 @error('password')
@@ -120,7 +120,7 @@
                     @csrf
                     <label for="confirm_password" class="form-label small">Confirm your password to start</label>
                     <input id="confirm_password" name="password" type="password" class="form-control mb-3" autocomplete="current-password" required>
-                    <button type="submit" class="btn btn-primary w-100">Confirm password</button>
+                    <button type="submit" class="btn btn-dark w-100">Confirm password</button>
                 </form>
             @endif
         @endif

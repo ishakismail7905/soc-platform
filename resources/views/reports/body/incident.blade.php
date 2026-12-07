@@ -1,6 +1,6 @@
 {{-- Incident report: one case with its full timeline, for staff. --}}
 @php($local = fn ($t) => $t?->copy()->setTimezone(config('app.timezone'))->format('d M Y H:i'))
-<h3 class="h6 fw-bold text-break">{{ $case->reference() }} · {{ $case->title }}</h3>
+<h3 class="card-title text-break">{{ $case->reference() }} · {{ $case->title }}</h3>
 <table class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Client</th><td class="text-break">{{ $case->client?->name ?? 'Internal (SOC Platform)' }}</td></tr>
@@ -13,7 +13,7 @@
     </tbody>
 </table>
 
-<h3 class="h6 fw-bold">Response targets</h3>
+<h3 class="card-title">Response targets</h3>
 <table class="table table-sm small">
     <thead class="table-light"><tr><th scope="col">Target</th><th scope="col">Due</th><th scope="col">Done</th><th scope="col">Result</th></tr></thead>
     <tbody>
@@ -22,7 +22,7 @@
     </tbody>
 </table>
 
-<h3 class="h6 fw-bold">Linked alerts ({{ $alertsTotal }})</h3>
+<h3 class="card-title">Linked alerts ({{ $alertsTotal }})</h3>
 @if ($alerts->isEmpty())
     <p class="small">No alerts are linked to this case.</p>
 @else
@@ -42,7 +42,7 @@
     @endif
 @endif
 
-<h3 class="h6 fw-bold">Timeline (oldest first)</h3>
+<h3 class="card-title">Timeline (oldest first)</h3>
 <table class="table table-sm small">
     <thead class="table-light"><tr><th scope="col">Time</th><th scope="col">What happened</th><th scope="col">Who</th></tr></thead>
     <tbody>
@@ -53,7 +53,7 @@
 </table>
 
 @if ($evidence->isNotEmpty())
-    <h3 class="h6 fw-bold">Evidence</h3>
+    <h3 class="card-title">Evidence</h3>
     <table class="table table-sm small">
         <thead class="table-light"><tr><th scope="col">File</th><th scope="col">SHA-256</th><th scope="col">Added</th></tr></thead>
         <tbody>
@@ -64,7 +64,7 @@
     </table>
 @endif
 
-<h3 class="h6 fw-bold">Resolution</h3>
+<h3 class="card-title">Resolution</h3>
 @if ($case->resolved_at)
     <h4 class="small fw-bold mb-1">Root cause</h4>
     <p class="small text-pre-wrap text-break">{{ $case->root_cause }}</p>

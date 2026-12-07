@@ -24,7 +24,7 @@
                         @else
                             {{ $e->expires_at->format('d M Y') }}
                             @if ($e->expires_at->isPast())
-                                <span class="badge text-bg-secondary">Expired</span>
+                                <span class="status status-off">Expired</span>
                             @endif
                         @endif
                     </td>

@@ -8,10 +8,10 @@
 </head>
 <body class="d-flex align-items-center min-vh-100 py-4">
     <main class="container auth-container">
-        <div class="text-center mb-4">
-            <div class="fw-bold fs-4">Ardia Nexus SOC</div>
-            <div class="text-body-secondary small">Centralized SOC Management System</div>
-        </div>
+        {{-- The sign-in card carries the name itself (wireframe 01). --}}
+        @sectionMissing('brand-in-card')
+            @include('layouts.partials.brand')
+        @endif
         @yield('content')
     </main>
 </body>

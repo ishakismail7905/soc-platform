@@ -5,6 +5,6 @@
     </li>
     <li class="nav-item">
         <a class="nav-link{{ $active === 'permissions' ? ' active' : '' }}" @if ($active === 'permissions') aria-current="page" @endif
-           href="{{ route('admin.users.permissions') }}">Role permissions (Table 3.2)</a>
+           href="{{ route('admin.users.permissions') }}">Role permissions</a>
     </li>
 </ul>

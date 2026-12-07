@@ -1,7 +1,7 @@
 {{-- Upload alerts panel (wireframe 09). Used on the upload page and on Alert Sources & Ingestion. --}}
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Upload alerts (CSV / JSON)</h2>
+        <h2 class="card-title mb-3">Upload alerts (CSV / JSON)</h2>
 
         @if ($errors->has('file') || $errors->has('client_id'))
             <div class="alert alert-danger py-2 small" role="alert">

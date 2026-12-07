@@ -26,6 +26,8 @@ final class CaseTargetCell
         public readonly string $label,
         public readonly bool $alarm = false,
         public readonly string $hint = '',
+        public readonly ?int $percent = null, // used so far, for the clock bar; null when nothing is running
+        public readonly bool $breached = false,
     ) {}
 
     public static function for(IncidentCase $case, ?CarbonInterface $now = null): self
@@ -48,16 +50,16 @@ final class CaseTargetCell
     private static function running(string $short, string $name, Carbon $start, Carbon $due, ?TargetUnit $unit, ?TargetFlag $flag, Carbon $now): self
     {
         if ($flag === TargetFlag::Breached || $now->greaterThanOrEqualTo($due)) {
-            return new self(strtoupper($short).' BREACHED', true, "The {$name} target was due ".self::local($due).' MYT');
+            return new self(strtoupper($short).' BREACHED', true, "The {$name} target was due ".self::local($due).' MYT', breached: true);
         }
 
         // Null unit = a case from before units were stored: counted as calendar time.
         $used = app(TargetCalculator::class)->usedPercent($start, $due, $now, $unit ?? TargetUnit::Minutes);
         if ($flag === TargetFlag::Near || $used >= (float) config('soc.targets.near_percent')) {
-            return new self(((int) floor($used)).'% USED', true, "Of the {$name} target, due ".self::local($due).' MYT');
+            return new self(((int) floor($used)).'% USED', true, "Of the {$name} target, due ".self::local($due).' MYT', (int) min(100, floor($used)));
         }
 
-        return new self($short.' in '.self::remaining($now, $due), hint: "The {$name} target is due ".self::local($due).' MYT');
+        return new self($short.' in '.self::remaining($now, $due), hint: "The {$name} target is due ".self::local($due).' MYT', percent: (int) min(100, floor($used)));
     }
 
     private static function finished(IncidentCase $case): self

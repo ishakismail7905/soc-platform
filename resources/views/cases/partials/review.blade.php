@@ -3,9 +3,9 @@
 <div class="row g-3 mb-3">
     @if ($reviewing)
         <div class="col-xl-8">
-            <div class="card border-0 shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">Resolution submitted by analyst</h3>
+                    <h3 class="card-title mb-3">Resolution submitted by analyst</h3>
                     <dl class="mb-0">
                         <div class="row py-2 border-bottom">
                             <dt class="col-sm-3 fw-normal text-body-secondary">Root cause</dt>
@@ -27,9 +27,9 @@
                 </div>
             </div>
 
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">Resolution accepted?</h3>
+                    <h3 class="card-title mb-3">Resolution accepted?</h3>
                     <form method="POST" action="{{ route('cases.return', $case->id) }}">
                         @csrf
                         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -47,11 +47,11 @@
         </div>
     @endif
 
-    <div class="{{ $reviewing ? 'col-xl-4' : 'col-12 col-xl-8' }}">
+    <div class="{{ $reviewing ? 'col-xl-4' : 'col-12' }}"><div @class(['review-grid' => ! $reviewing])>
         @if ($canClose)
-            <div class="card border-0 shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">Client notification</h3>
+                    <h3 class="card-title mb-3">Client notification</h3>
                     <dl class="mb-2">
                         <div class="row py-2 border-bottom">
                             <dt class="col-5 fw-normal text-body-secondary">Client data involved</dt>
@@ -88,9 +88,9 @@
         @endif
 
         @if ($canClose && $case->status === \App\Enums\CaseStatus::Closed)
-            <div class="card border-0 shadow-sm mb-3">
+            <div class="card mb-3">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">After closing: reopen</h3>
+                    <h3 class="card-title mb-3">After closing: reopen</h3>
                     <p class="text-body-secondary">
                         Closed {{ $case->closed_at ? $local($case->closed_at)->format('d M Y H:i').' MYT' : '' }}{{ $case->closedBy ? ' by '.$case->closedBy->name : '' }}.
                         If the issue recurs later, Reopen sets status = Open and the case returns to assignment with fresh response targets.
@@ -104,9 +104,9 @@
         @endif
 
         @if ($canAssign)
-            <div class="card border-0 shadow-sm mb-3" id="reassign">
+            <div class="card mb-3" id="reassign">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</h3>
+                    <h3 class="card-title mb-3">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</h3>
                     <form method="POST" action="{{ route('cases.assign', $case->id) }}" class="d-flex gap-2">
                         @csrf
                         <label for="assignee_id" class="visually-hidden">Assign {{ $case->reference() }} to</label>
@@ -124,9 +124,9 @@
         @endif
 
         @if ($canChangeSeverity)
-            <div class="card border-0 shadow-sm mb-3" id="severity">
+            <div class="card mb-3" id="severity">
                 <div class="card-body small">
-                    <h3 class="h6 fw-bold mb-3">Change severity</h3>
+                    <h3 class="card-title mb-3">Change severity</h3>
                     <form method="POST" action="{{ route('cases.severity', $case->id) }}">
                         @csrf
                         <label for="severity-select" class="form-label fw-semibold">Severity</label>
@@ -144,5 +144,5 @@
                 </div>
             </div>
         @endif
-    </div>
+    </div></div>
 </div>

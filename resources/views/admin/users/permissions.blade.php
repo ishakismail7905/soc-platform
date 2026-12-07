@@ -6,9 +6,9 @@
 @section('content')
 @include('admin.users.partials.tabs', ['active' => 'permissions'])
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-1">Role permissions (Table 3.2)</h2>
+        <h2 class="card-title mb-1">Role permissions</h2>
         <p class="small text-body-secondary">
             Generated from the permission matrix the server enforces, so this table always matches what each role can do.
         </p>
@@ -29,7 +29,7 @@
                             @foreach ($roles as $role)
                                 <td class="text-center">
                                     @if ($role->allows($permission))
-                                        <span class="badge text-bg-success">Yes</span>
+                                        <span class="status status-on">Yes</span>
                                     @else
                                         <span aria-hidden="true" class="text-body-secondary">—</span><span class="visually-hidden">No</span>
                                     @endif

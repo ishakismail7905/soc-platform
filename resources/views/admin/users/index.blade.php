@@ -17,10 +17,10 @@
 
 <div class="row g-3">
     <div class="{{ $panel ? 'col-xl-8' : 'col-12' }}">
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0 me-auto">User accounts</h2>
+                    <h2 class="card-title mb-0 me-auto">User accounts</h2>
                     <a href="{{ route('admin.users.create') }}" class="btn btn-dark btn-sm">+ Create account</a>
                 </div>
 
@@ -47,11 +47,11 @@
                                     <td class="small">{{ $u->last_login_at?->format('d M Y, H:i') ?? 'Never' }}</td>
                                     <td>
                                         @if (! $u->is_active)
-                                            <span class="badge text-bg-secondary">Deactivated</span>
+                                            <span class="status status-off">Deactivated</span>
                                         @elseif ($u->locked_at)
-                                            <span class="badge text-bg-danger">LOCKED</span>
+                                            <span class="status status-alert">LOCKED</span>
                                         @else
-                                            <span class="badge text-bg-success">Active</span>
+                                            <span class="status status-on">Active</span>
                                         @endif
                                     </td>
                                     <td class="text-end">

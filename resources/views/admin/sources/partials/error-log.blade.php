@@ -1,7 +1,7 @@
-<div class="card border-0 shadow-sm mt-3">
+<div class="card mt-3">
     <div class="card-body">
         <div class="d-flex align-items-center mb-3">
-            <h2 class="h6 fw-bold mb-0 me-auto">Ingestion error log</h2>
+            <h2 class="card-title mb-0 me-auto">Ingestion error log</h2>
             <form method="GET" action="{{ route('sources.index') }}" class="d-flex align-items-center gap-2">
                 <label for="period" class="small text-body-secondary">Filter</label>
                 <select id="period" name="period" class="form-select form-select-sm w-auto">
@@ -39,7 +39,7 @@
             </table>
         </div>
         <p class="small text-body-secondary mt-2 mb-0">
-            Every refused request, file and alert is logged (FR-1). Refused values are never stored or shown: they may hold
+            Every refused request, file and alert is logged. Refused values are never stored or shown: they may hold
             attacker text, personal data or a secret typed into the wrong field.
         </p>
     </div>

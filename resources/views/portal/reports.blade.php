@@ -6,8 +6,8 @@
 @section('title', 'Monthly Reports')
 
 @section('content')
-<div class="card border-0 shadow-sm"><div class="card-body">
-    <h2 class="h6 fw-bold mb-3">Monthly reports for {{ $clientName }}</h2>
+<div class="card"><div class="card-body">
+    <h2 class="card-title mb-3">Monthly reports for {{ $clientName }}</h2>
     @include('portal.partials.report-list')
     @include('portal.partials.not-shown')
 </div></div>

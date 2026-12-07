@@ -1,7 +1,7 @@
 @if ($rows)
-    <ol class="list-unstyled small mb-0">
+    <ol class="rank-list">
         @foreach ($rows as $row)
-            <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
+            <li>
                 <span class="text-truncate @if ($mono) font-monospace @endif">{{ $row['label'] }}</span>
                 <span class="fw-semibold">{{ number_format($row['count']) }}</span>
             </li>

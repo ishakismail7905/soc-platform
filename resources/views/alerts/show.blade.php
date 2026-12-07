@@ -6,10 +6,10 @@
 @section('content')
 <div class="row g-3">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body">
                 <div class="d-flex align-items-start gap-2 mb-2">
-                    <h2 class="h6 fw-bold mb-0 me-auto">{{ $alert->reference() }} · {{ $alert->title }}</h2>
+                    <h2 class="card-title mb-0 me-auto">{{ $alert->reference() }} · {{ $alert->title }}</h2>
                     @include('alerts.partials.status', ['status' => $alert->status])
                 </div>
                 <dl class="small mb-0">
@@ -43,25 +43,25 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-baseline gap-2 mb-2">
-                    <h2 class="h6 fw-bold mb-0 me-auto">Raw log (stored unchanged, read-only)</h2>
+                    <h2 class="card-title mb-0 me-auto">Raw log (stored unchanged, read-only)</h2>
                     <span class="small text-body-secondary">SHA-256</span>
                 </div>
                 <p class="small font-monospace text-body-secondary text-break mb-2">{{ $alert->raw_hash }}</p>
-                <pre class="bg-light border rounded p-2 small mb-0 text-wrap text-break">{{ $alert->raw_payload }}</pre>
+                <pre class="raw-log mb-0">{{ $alert->raw_payload }}</pre>
             </div>
         </div>
     </div>
 
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Processing trace (Figure 3.26)</h2>
-                <ul class="list-unstyled small mb-0">
+                <h2 class="card-title mb-3">Processing trace</h2>
+                <ul class="timeline">
                     @foreach ($trace as [$step, $answer])
-                        <li class="d-flex gap-3 py-1"><span class="me-auto">● {{ $step }}</span><strong class="text-end text-nowrap">{{ $answer }}</strong></li>
+                        <li class="d-flex gap-3"><span class="me-auto">{{ $step }}</span><strong class="text-end text-nowrap">{{ $answer }}</strong></li>
                     @endforeach
                 </ul>
             </div>
@@ -69,9 +69,9 @@
 
         @can('alerts.triage')
             @php($incident = $alert->incident)
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body">
-                    <h2 class="h6 fw-bold mb-3">Analyst actions</h2>
+                    <h2 class="card-title mb-3">Analyst actions</h2>
                     @if ($errors->any())
                         <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
                     @endif
@@ -87,9 +87,9 @@
                                         <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Move to another incident</span>
                                     @endif
                                     @if ($incident->incidentCase && auth()->user()->can('cases.view'))
-                                        <a href="{{ route('cases.show', $incident->incidentCase->id) }}" class="badge bg-dark text-decoration-none">Open {{ $incident->incidentCase->reference() }}</a>
+                                        <a href="{{ route('cases.show', $incident->incidentCase->id) }}" class="btn btn-dark btn-sm">Open {{ $incident->incidentCase->reference() }}</a>
                                     @else
-                                        <span class="badge bg-dark">Open {{ $incident->incidentCase?->reference() ?? 'case' }}</span>
+                                        <span class="status">Open {{ $incident->incidentCase?->reference() ?? 'case' }}</span>
                                     @endif
                                     <span class="small text-body-secondary">@if (Route::has('incidents.show'))<a href="{{ route('incidents.show', $incident->id) }}">{{ $incident->reference() }}</a>@else{{ $incident->reference() }}@endif · {{ $incident->severity->label() }}</span>
                                 @endif

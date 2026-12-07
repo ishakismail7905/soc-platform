@@ -29,9 +29,9 @@
     @endif
 @endforeach
 
-<div class="card border-0 shadow-sm mb-3" id="retention">
+<div class="card mb-3" id="retention">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Data retention (configurable)</h2>
+        <h2 class="card-title mb-3">Data retention (configurable)</h2>
         <form method="POST" action="{{ route('settings.retention') }}" novalidate>
             @csrf
             @method('PUT')
@@ -72,7 +72,7 @@
                 <input id="retention-reason" name="reason" value="{{ old('alerts_online_days') !== null ? old('reason') : '' }}" maxlength="500" required
                        class="form-control form-control-sm w-auto flex-grow-1 @error('reason') is-invalid @enderror"
                        placeholder="Reason for the change (required, audited)">
-                <button type="submit" class="btn btn-dark">Save retention</button>
+                <button type="submit" class="btn btn-dark btn-sm">Save retention</button>
             </div>
         </form>
         <details class="small mt-3">
@@ -91,9 +91,9 @@
 
 <div class="row g-3">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm h-100" id="security">
+        <div class="card h-100" id="security">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Account security</h2>
+                <h2 class="card-title mb-3">Account security</h2>
                 <dl class="row small mb-2">
                     @foreach ($security as $name => $value)
                         <dt class="col-sm-5 fw-normal text-body-secondary">{{ $name }}</dt>
@@ -105,11 +105,11 @@
         </div>
     </div>
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm h-100" id="portal">
+        <div class="card h-100" id="portal">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <h2 class="h6 fw-bold mb-0">Client portal</h2>
-                    <span class="badge {{ $commentsEnabled ? 'text-bg-success' : 'text-bg-secondary' }}">Comments {{ $commentsEnabled ? 'on' : 'off' }}</span>
+                    <h2 class="card-title mb-0">Client portal</h2>
+                    <span class="status {{ $commentsEnabled ? 'status-on' : 'status-off' }}">Comments {{ $commentsEnabled ? 'on' : 'off' }}</span>
                 </div>
                 <p class="small text-body-secondary mb-2">When comments are on, Client Viewers can write to Ardia Nexus on their own incidents. When off, earlier comments stay readable.</p>
                 <form method="POST" action="{{ route('settings.portal') }}" class="d-flex flex-wrap gap-2" novalidate>

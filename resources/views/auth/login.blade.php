@@ -1,10 +1,12 @@
 @extends('layouts.guest')
 
 @section('title', 'Sign in')
+@section('brand-in-card', 'yes')
 
 @section('content')
-<div class="card shadow-sm border-0">
-    <div class="card-body p-4">
+<div class="card">
+    <div class="card-body">
+        @include('layouts.partials.brand')
         <h1 class="h4 mb-1">Sign in</h1>
         <p class="text-body-secondary small mb-4">Use your individual account. Shared logins are not allowed.</p>
 
@@ -35,7 +37,7 @@
                 <input id="password" type="password" name="password"
                        class="form-control" required autocomplete="current-password">
             </div>
-            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            <button type="submit" class="btn btn-dark w-100">Sign in</button>
         </form>
 
         <p class="text-body-secondary small text-center mt-4 mb-0">

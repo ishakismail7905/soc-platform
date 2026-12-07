@@ -13,7 +13,7 @@
     <div class="flex-grow-1 d-flex flex-column min-w-0">
         @include('layouts.partials.topbar')
 
-        <main class="flex-grow-1 p-3 p-lg-4">
+        <main class="app-main flex-grow-1 p-3 p-lg-4">
             @include('layouts.partials.escalation-banner')
 
             @foreach (['status' => 'info', 'warning' => 'warning', 'error' => 'danger'] as $key => $type)

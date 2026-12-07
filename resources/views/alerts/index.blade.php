@@ -18,10 +18,10 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('alerts.index') }}" class="card border-0 shadow-sm mb-3">
+<form method="GET" action="{{ route('alerts.index') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
         <input type="hidden" name="tab" value="{{ $tab }}">
-        <div class="col-lg-3">
+        <div class="col-12 col-xl-2">
             <label for="q" class="form-label small fw-semibold">Search</label>
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm" maxlength="100" placeholder="Search IP, host, alert ID…">
         </div>
@@ -69,7 +69,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-12 d-flex gap-2">
+        <div class="col-12 col-xl-auto d-flex gap-2">
             <button type="submit" class="btn btn-outline-dark btn-sm">Filter</button>
             <a href="{{ route('alerts.index') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
             @can('alerts.upload')
@@ -79,11 +79,11 @@
     </div>
 </form>
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <div class="d-flex small text-body-secondary mb-2">
-            <span class="me-auto">Marking false positives and merging are SOC Analyst actions (screens 06 and 07).</span>
-            <span>page {{ $alerts->currentPage() }} of {{ max(1, $alerts->lastPage()) }}</span>
+        <div class="d-flex gap-3 small text-body-secondary mb-2">
+            <span class="me-auto">Marking false positives and merging are SOC Analyst actions.</span>
+            <span class="text-nowrap">page {{ $alerts->currentPage() }} of {{ max(1, $alerts->lastPage()) }}</span>
         </div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-2">
@@ -105,8 +105,8 @@
                             <td class="font-monospace small"><a href="{{ route('alerts.show', $a->id) }}">{{ $a->reference() }}</a></td>
                             <td class="small text-nowrap">{{ $a->received_at->format('d M H:i:s') }}</td>
                             <td class="small">{{ $a->source_tool }}</td>
-                            <td class="small">{{ $a->client?->name ?? 'Internal' }} · {{ $a->asset }}</td>
-                            <td class="small">{{ $a->event_type->label() }}</td>
+                            <td class="text-nowrap">{{ $a->client?->name ?? 'Internal' }} · {{ $a->asset }}</td>
+                            <td class="text-nowrap">{{ $a->event_type->label() }}</td>
                             <td class="small font-monospace text-nowrap">@include('alerts.partials.flow', ['alert' => $a])</td>
                             <td><span class="badge {{ $a->severity->badgeClass() }}">{{ $a->severity->label() }}</span></td>
                             <td>@include('alerts.partials.status', ['status' => $a->status])</td>

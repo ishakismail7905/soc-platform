@@ -10,7 +10,7 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('audit.cases') }}" class="card border-0 shadow-sm mb-3">
+<form method="GET" action="{{ route('audit.cases') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
         <div class="col-md-2">
             <label for="case" class="form-label small fw-semibold">Case</label>
@@ -43,13 +43,13 @@
             <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="form-control form-control-sm">
         </div>
         <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+            <button type="submit" class="btn btn-outline-dark btn-sm">Filter</button>
             <a href="{{ route('audit.cases') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
         </div>
     </div>
 </form>
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0 small">
@@ -74,7 +74,7 @@
                             <td>{{ $log->client_id ? ($clientCodes[$log->client_id] ?? '—') : 'Internal' }}</td>
                             <td>{{ $log->user_id ? ($people[$log->user_id] ?? '—') : 'System' }}</td>
                             <td>{{ \App\Enums\Role::tryFrom((string) $log->role)?->label() ?? '—' }}</td>
-                            <td><span class="badge text-bg-light border font-monospace">{{ $log->event }}</span></td>
+                            <td><span class="event-code font-monospace">{{ $log->event }}</span></td>
                             <td title="{{ $detail }}">{{ \Illuminate\Support\Str::limit($detail, 110) }}</td>
                             <td class="font-monospace">{{ $log->ip_address ?? '—' }}</td>
                         </tr>

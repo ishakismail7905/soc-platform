@@ -20,11 +20,6 @@ enum AlertSeverity: string
     /** Badges always carry the text label too, never colour alone. */
     public function badgeClass(): string
     {
-        return match ($this) {
-            self::Low => 'text-bg-light border',
-            self::Medium => 'text-bg-secondary',
-            self::High => 'text-bg-dark',
-            self::Critical => 'text-bg-danger',
-        };
+        return 'sev-'.$this->value;
     }
 }

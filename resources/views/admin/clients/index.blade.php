@@ -6,10 +6,10 @@
 @section('content')
 <div class="row g-3">
     <div class="{{ $panel ? 'col-xl-8' : 'col-12' }}">
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0 me-auto">Client records</h2>
+                    <h2 class="card-title mb-0 me-auto">Client records</h2>
                     <a href="{{ route('admin.clients.create') }}" class="btn btn-dark btn-sm">+ Add client</a>
                 </div>
                 <div class="table-responsive">
@@ -35,9 +35,9 @@
                                     <td class="small">{{ $c->created_at?->format('d M Y') }}</td>
                                     <td>
                                         @if ($c->is_active)
-                                            <span class="badge text-bg-success">Active</span>
+                                            <span class="status status-on">Active</span>
                                         @else
-                                            <span class="badge text-bg-secondary">Inactive</span>
+                                            <span class="status status-off">Inactive</span>
                                         @endif
                                     </td>
                                     <td class="text-end">
@@ -61,9 +61,9 @@
     @endif
 </div>
 
-<div class="card border-0 shadow-sm mt-3">
+<div class="card mt-3">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-2">Client separation rules (FR-14)</h2>
+        <h2 class="card-title mb-2">Client separation rules</h2>
         <ul class="small mb-0 ps-3">
             <li>Users are linked to clients in Users &amp; Roles. SOC Analysts see only the clients assigned to them; a Client Viewer is linked to exactly one client.</li>
             <li>Super Admin, IT Manager and Auditor see every client. A user with no role sees no client (fail closed).</li>

@@ -1,98 +1,335 @@
-// Ardia SOC theme. Values come from the Figma hi-fi mockups.
+// Ardia Nexus SOC theme. Layout and proportions follow the wireframes: graphite sidebar, white
+// panels with a hairline on light grey, dark primary buttons, underlined tabs.
+// Colour is kept for meaning: severity, response targets, and one blue for links, focus and selection.
 // Bootstrap variables must be set BEFORE Bootstrap is imported.
-$primary: #0B5ED7;
-$body-bg: #F4F6F9;
-$body-color: #212529;
-$border-color: #DEE2E6;
-$body-secondary-color: #5C636A;
+
+// Neutrals
+$ink: #202124;
+$ink-2: #55585E;
+$ink-3: #6A6D74;
+$control-line: #85888F; // 3:1 on white, so a field's edge is visible (WCAG 1.4.11)
+$line: #D9DADD;
+$line-soft: #E8E9EB;
+$fill: #ECEDEE;
+$page: #F2F2F3;
+
+// Meaning
+$accent: #0B5ED7;
+$critical: #B42318;
+$near: #8A4B00;
+$good: #1B7A43;
+
+$primary: $accent;
+$danger: $critical;
+$success: $good;
+$dark: $ink;
+$body-bg: $page;
+$body-color: $ink;
+$body-secondary-color: $ink-2;
+$border-color: $line;
 $font-family-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 $font-family-monospace: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
+// Type: 12, 13, 14, 15, 18, 28. Two weights, plus 600 for titles and figures.
+$font-size-base: .875rem;
+$font-size-sm: .8125rem;
+$font-size-lg: 1rem;
+$small-font-size: .8125rem;
+$font-weight-bold: 600;
+$headings-font-weight: 600;
+$h1-font-size: 1.75rem;
+$h2-font-size: 1.5rem;
+$h3-font-size: 1.25rem;
+$h4-font-size: 1.125rem;
+$h5-font-size: 1.125rem;
+$h6-font-size: .9375rem;
+
+// Controls 6, panels 8
+$border-radius: .375rem;
+$border-radius-sm: .375rem;
+$border-radius-lg: .5rem;
+$btn-font-weight: 500;
+$btn-padding-y-sm: .3125rem;
+$btn-padding-x-sm: .75rem;
+$input-bg: #fff;
+$input-disabled-bg: $fill;
+$input-border-color: $control-line;
+$input-padding-y-sm: .3125rem;
+$input-padding-x-sm: .625rem;
+$input-placeholder-color: $ink-3;
+$form-label-margin-bottom: .25rem;
+$form-check-input-border: 1px solid $control-line;
+
+$card-bg: #fff;
+$card-border-color: $line;
+$card-border-radius: .5rem;
+$card-inner-border-radius: calc(.5rem - 1px);
+$card-spacer-y: 1rem;
+$card-spacer-x: 1rem;
+
+$table-bg: transparent;
+$table-border-color: $line-soft;
+$table-cell-padding-y-sm: .5rem;
+$table-cell-padding-x-sm: .625rem;
+$dropdown-font-size: .8125rem;
+$pagination-font-size: .8125rem;
+$pagination-active-bg: $ink;
+$pagination-active-border-color: $ink;
+$pagination-color: $ink;
+
 @import "bootstrap/scss/bootstrap";
 
-// SOC-specific colours used by the sidebar (Hi-Fi 1).
-:root {
-    --soc-sidebar-bg: #1B2533;
-    --soc-sidebar-active: #2D3B50;
+$ease: cubic-bezier(.22, 1, .36, 1);
+
+.num, .stat-figure, .rank-list { font-variant-numeric: tabular-nums; }
+.min-w-0 { min-width: 0; }
+.text-pre-wrap { white-space: pre-wrap; }
+abbr[title] { text-decoration: none; cursor: help; }
+h1, h2, h3 { text-wrap: balance; }
+.form-label { font-size: .8125rem; font-weight: 500; }
+summary { cursor: pointer; }
+
+:focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+// Phones zoom the page when a field's text is under 16px.
+@media (pointer: coarse) {
+  .form-control, .form-select, .form-control-sm, .form-select-sm { font-size: 1rem; }
 }
 
-// Sign-in, 2FA and security pages: narrow centred column (no inline styles, CSP)
-.auth-container { max-width: 420px; }
+// ---------- Buttons ----------
+.btn-sm { white-space: nowrap; }
+.btn { transition: background-color .14s $ease, border-color .14s $ease, color .14s $ease; }
+// Outlined buttons stay white and step to grey, so a filled button is always the main action.
+@mixin quiet-button($color, $edge) {
+  --bs-btn-bg: #fff;
+  --bs-btn-color: #{$color};
+  --bs-btn-border-color: #{$edge};
+  --bs-btn-hover-bg: #{$fill};
+  --bs-btn-hover-color: #{$color};
+  --bs-btn-hover-border-color: #{$color};
+  --bs-btn-active-bg: #{$line};
+  --bs-btn-active-color: #{$color};
+  --bs-btn-active-border-color: #{$color};
+  --bs-btn-disabled-color: #{$ink-3};
+  --bs-btn-disabled-bg: #{$page};
+  --bs-btn-disabled-border-color: #{$line};
+}
+.btn-outline-dark { @include quiet-button($ink, $control-line); }
+.btn-outline-secondary { @include quiet-button($ink-2, #A9ABB0); }
+.btn-outline-danger { @include quiet-button($critical, $control-line); }
+.btn-outline-success { @include quiet-button($good, $control-line); }
 
 // ---------- App shell (wireframes 03, 14, 15, 17, 22) ----------
-$soc-sidebar-bg: #1B2533;
-$soc-sidebar-active: #2D3B50;
-
-.min-w-0 { min-width: 0; }
+$sidebar: #2A2B2E;
 
 .app-sidebar { --bs-offcanvas-width: 260px; }
 .app-sidebar .sidebar-inner {
-  background: $soc-sidebar-bg;
+  background: $sidebar;
   color: rgba(255, 255, 255, .85);
   width: 100%;
   min-height: 100vh;
 }
 @include media-breakpoint-up(lg) {
-  .app-sidebar { width: 232px; flex-shrink: 0; }
+  .app-sidebar { width: 232px; flex-shrink: 0; background: $sidebar; }
   .app-sidebar .sidebar-inner { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 }
 
 .brand-mark {
-  width: 32px; height: 32px; border-radius: .375rem;
-  background: $soc-sidebar-active; color: #fff;
-  font-size: .6875rem; font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.sidebar-subtitle { font-size: .6875rem; color: rgba(255, 255, 255, .6); }
-.sidebar-heading {
-  font-size: .625rem; letter-spacing: .06em;
-  color: rgba(255, 255, 255, .5);
-  margin: 1rem .75rem .25rem;
-}
-.app-sidebar .nav-link {
-  color: rgba(255, 255, 255, .85);
-  border-radius: .375rem; padding: .5rem .75rem; font-size: .8125rem;
-}
-.app-sidebar .nav-link:hover,
-.app-sidebar .nav-link:focus-visible { background: rgba(255, 255, 255, .08); color: #fff; }
-.app-sidebar .nav-link.active { background: $soc-sidebar-active; color: #fff; font-weight: 600; }
-.app-sidebar .nav-link.disabled { color: rgba(255, 255, 255, .4); }
-.sidebar-footer {
-  font-size: .6875rem; color: rgba(255, 255, 255, .55);
-  border-top: 1px solid rgba(255, 255, 255, .12);
-}
-
-.app-topbar { min-height: 58px; }
-.avatar {
-  width: 32px; height: 32px; border-radius: 50%;
-  background: $gray-300; color: $gray-800;
+  width: 32px; height: 32px; border-radius: .375rem; flex-shrink: 0;
+  background: #5B5D62; color: #fff;
   font-size: .75rem; font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center;
 }
-// ---------- Case detail (wireframe 11) ----------
-.text-pre-wrap { white-space: pre-wrap; }
-
-// Response-target bars: native <progress> styled here, no inline width (CSP).
-.target-progress {
-  appearance: none;
-  height: .5rem;
-  border: 0;
-  border-radius: .25rem;
-  background: $gray-200;
-  color: $gray-700;
+.brand-name { display: block; font-size: .875rem; font-weight: 600; line-height: 1.25rem; }
+.brand-subtitle { display: block; font-size: .75rem; line-height: 1rem; color: $ink-2; }
+.sidebar-brand {
+  color: #fff; padding: .25rem .5rem 1rem; margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .14);
+  .brand-subtitle { color: rgba(255, 255, 255, .66); }
 }
-.target-progress::-webkit-progress-bar { background: $gray-200; border-radius: .25rem; }
-.target-progress::-webkit-progress-value { background: $gray-700; border-radius: .25rem; }
-.target-progress::-moz-progress-bar { background: $gray-700; border-radius: .25rem; }
+.sidebar-heading {
+  font-size: .6875rem; line-height: 1rem;
+  color: rgba(255, 255, 255, .62);
+  margin: 1.25rem .75rem .25rem;
+}
+.app-sidebar nav > .sidebar-heading:first-child { margin-top: 0; }
+.app-sidebar .nav { gap: 2px; }
+.app-sidebar .nav-link {
+  color: rgba(255, 255, 255, .85);
+  border-radius: .375rem; padding: .4375rem .75rem; font-size: .8125rem; line-height: 1.25rem;
+  transition: background-color .14s $ease;
+}
+.app-sidebar .nav-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.app-sidebar .nav-link:focus-visible { outline-color: #fff; outline-offset: -2px; box-shadow: none; color: #fff; }
+.app-sidebar .nav-link.active { background: #505257; color: #fff; font-weight: 600; }
+.app-sidebar .nav-link.disabled { color: rgba(255, 255, 255, .4); }
+.sidebar-footer {
+  font-size: .75rem; line-height: 1.125rem; color: rgba(255, 255, 255, .66);
+  padding: 1rem .5rem 0;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+
+.app-topbar { min-height: 60px; background: #fff; border-bottom: 1px solid $line; }
+.app-topbar .page-section { font-size: .8125rem; line-height: 1.125rem; color: $ink-2; }
+.app-topbar h1 { font-size: 1.125rem; line-height: 1.5rem; margin: 0; }
+.app-main { width: 100%; max-width: 1600px; }
+.chip {
+  display: inline-flex; align-items: center;
+  font-size: .75rem; line-height: 1rem; font-weight: 400; color: $ink;
+  padding: .25rem .625rem; border: 1px solid $control-line; border-radius: 50rem; background: #fff;
+}
+button.chip:hover { background: $fill; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: $line; color: $ink;
+  font-size: .75rem; font-weight: 600;
+  align-items: center; justify-content: center;
+}
+
+// ---------- Sign-in, 2FA, security and error pages (wireframes 01, 02, 20) ----------
+.auth-container { max-width: 420px; }
+.auth-container .card-body { padding: 2rem; }
+.auth-container .btn:not(.btn-sm), .auth-container .form-control { min-height: 40px; }
+.auth-container .brand-mark { background: $sidebar; }
+@include media-breakpoint-down(sm) { .auth-container .card-body { padding: 1.5rem; } }
+
+// ---------- Panels and figures ----------
+.card-title { font-size: .9375rem; line-height: 1.5rem; font-weight: 600; }
+.stat-label { font-size: .8125rem; line-height: 1.25rem; color: $ink-2; }
+.stat-figure { font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -.01em; margin: .25rem 0; }
+.stat-note { font-size: .8125rem; line-height: 1.25rem; color: $ink-2; }
+
+// ---------- Tabs: a line under the open one (wireframes 05, 08, 11) ----------
+.nav-tabs {
+  --bs-nav-tabs-border-color: #{$line};
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+  .nav-link {
+    border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: 0;
+    padding: .5rem 1rem; color: $ink-2; font-size: .8125rem; line-height: 1.25rem; white-space: nowrap;
+  }
+  .nav-link:hover { color: $ink; border-bottom-color: $line; }
+  .nav-link:focus-visible { outline-offset: -2px; }
+  .nav-link.active { color: $ink; background: none; border-bottom-color: $ink; font-weight: 600; }
+}
+
+// ---------- Tables ----------
+// Screen-reader labels are positioned absolutely; without this they escape the scroll box and
+// make the whole page slide sideways on a phone.
+.table-responsive { position: relative; }
+.table td.font-monospace:first-child { white-space: nowrap; }
+.title-fit { min-width: 12rem; }
+.table { font-size: .8125rem; line-height: 1.25rem; }
+.table td.small, .table th.small { font-size: inherit; }
+.table thead th { font-weight: 600; white-space: nowrap; }
+.table .table-light {
+  --bs-table-bg: #{$fill}; --bs-table-color: #{$ink}; --bs-table-border-color: #{$line};
+}
+.table .num { text-align: right; }
+.table td a:not(.btn) { text-decoration: none; font-weight: 500; }
+.table td a:not(.btn):hover { text-decoration: underline; }
+.table .table-active { --bs-table-bg-state: #E9F0FC; } // the row that is open below
+.table tbody tr:hover > * { --bs-table-bg-state: #F7F7F8; }
+.table tbody tr.table-active:hover > * { --bs-table-bg-state: #E9F0FC; }
+.table .btn-sm { --bs-btn-padding-y: .1875rem; --bs-btn-padding-x: .625rem; }
+.table .form-control-sm, .table .form-select-sm { padding-top: .1875rem; padding-bottom: .1875rem; min-height: 0; }
+// Selects in tables keep room for their longest option instead of cutting it off.
+.select-fit { min-width: 8.5rem; }
+.reason-fit { width: 11rem; }
+
+// ---------- Severity ----------
+// Darkest to lightest, so the order survives a black and white print. The word is always shown.
+.badge { font-weight: 600; font-size: .6875rem; line-height: 1rem; padding: .0625rem .5rem; border-radius: .25rem; vertical-align: middle; }
+.sev-critical { background: $critical; color: #fff; }
+.sev-high { background: #C2500A; color: #fff; }
+.sev-medium { background: #F3CF7A; color: #4A3200; }
+.sev-low { background: #E3E4E7; color: #3D4046; }
+
+// Case, alert and account status: an outline, so it never competes with severity.
+.status {
+  display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap;
+  font-size: .75rem; line-height: 1rem; font-weight: 400; color: $ink;
+  padding: .0625rem .5rem; border: 1px solid #A9ABB0; border-radius: 50rem; background: #fff;
+}
+.status-on::before, .status-off::before, .status-alert::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: $good; }
+.status-off { color: $ink-2; }
+.status-off::before { background: $control-line; }
+.status-alert { color: $critical; border-color: $critical; }
+.status-alert::before { background: $critical; }
+.event-code { font-family: $font-family-monospace; font-size: .75rem; }
+
+// ---------- The response clock (FR-9) ----------
+// One mark for every running target: how much is used, with a notch where the system starts to warn.
+// Native <progress>, so no inline width is needed (CSP). InterfaceTest ties the notch to the setting.
+$near-percent: 75%;
+
+.clock { position: relative; display: block; height: 6px; }
+.clock::after {
+  content: ""; position: absolute; left: $near-percent; top: -2px; bottom: -2px; width: 2px;
+  background: $ink; box-shadow: 0 0 0 1px #fff;
+}
+.clock progress {
+  appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px;
+  background: $line; color: $ink-2; overflow: hidden;
+  &::-webkit-progress-bar { background: $line; }
+  &::-webkit-progress-value { background: $ink-2; }
+  &::-moz-progress-bar { background: $ink-2; }
+}
+.clock-near progress {
+  &::-webkit-progress-value { background: #D98A00; }
+  &::-moz-progress-bar { background: #D98A00; }
+}
+.clock-breached progress {
+  &::-webkit-progress-value { background: $critical; }
+  &::-moz-progress-bar { background: $critical; }
+}
+.target-cell { display: inline-block; min-width: 7.5rem; }
+.target-cell .clock { margin-top: .375rem; }
+.target-flag {
+  display: inline-block; white-space: nowrap;
+  font-size: .6875rem; line-height: 1rem; font-weight: 600; color: $near;
+  padding: 0 .4375rem; border: 2px solid currentColor; border-radius: .25rem; background: #fff;
+}
+.target-flag-breached { color: $critical; }
+
+// ---------- Escalation banner and notes (wireframe 03: a strong outline on white) ----------
+.escalation {
+  display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: baseline;
+  background: #fff; border: 2px solid $near; border-radius: .5rem;
+  padding: .625rem 1rem; margin-bottom: 1rem; font-size: .8125rem; line-height: 1.375rem;
+  a { font-weight: 600; color: $ink; }
+}
+.escalation-breached { border-color: $critical; }
+.escalation-breached .escalation-title { color: $critical; }
+.escalation-title { font-weight: 600; }
+.escalation-ceo { color: $critical; font-weight: 600; white-space: nowrap; }
+.note-box { border: 1px solid $control-line; border-radius: .375rem; background: #fff; padding: .625rem .75rem; font-size: .8125rem; }
+
+// ---------- Timelines and the processing trace (wireframes 06, 11, 17) ----------
+.timeline { list-style: none; margin: 0; padding: 0; font-size: .8125rem; line-height: 1.25rem; }
+.timeline > li { position: relative; padding: 0 0 .75rem 1.25rem; overflow-wrap: anywhere; }
+.timeline > li:last-child { padding-bottom: 0; }
+.timeline > li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: $ink-2; }
+.timeline > li:not(:last-child)::after { content: ""; position: absolute; left: 3px; top: 18px; bottom: -2px; width: 2px; background: $line; }
+
+// Label and value rows: the line ends where the panel's text ends.
+dl > .row { --bs-gutter-x: 0; }
+dl > .row > dt { padding-right: 1rem; }
+
+.raw-log { background: $page; border: 1px solid $line; border-radius: .375rem; padding: .75rem; font-size: .75rem; line-height: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+// IT Manager panels above the timeline sit side by side instead of pushing it down (wireframe 12).
+.review-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: stretch; }
+.review-grid > .card { margin-bottom: 0 !important; }
 
 // ---------- Dashboard (wireframe 03) ----------
 // Chart.js fills its box; the height lives here, not in a style attribute (CSP).
-.chart-box { position: relative; height: 260px; }
+.chart-box { position: relative; height: 280px; }
+.rank-list { list-style: none; margin: 0; padding: 0; font-size: .8125rem; line-height: 1.25rem; }
+.rank-list > li { display: flex; justify-content: space-between; gap: .75rem; padding: .375rem 0; border-bottom: 1px solid $line-soft; }
+.rank-list > li:last-child { border-bottom: 0; }
 
 // ---------- Reports (wireframe 16) ----------
-.report-preview { max-height: 34rem; overflow-y: auto; border: 1px dashed $gray-400; border-radius: .375rem; padding: 1rem; }
+.report-preview { max-height: 34rem; overflow-y: auto; border: 1px solid $line; border-radius: .375rem; padding: 1rem; }
 
-// Selects in tables keep room for their longest option instead of cutting it off.
-.select-fit {
-    min-width: 9rem;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
 }

@@ -12,9 +12,9 @@
     \App\Support\AuditEvent::WHITELIST_REMOVED => 'Whitelist entry removed',
 ])
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Change history</h2>
+        <h2 class="card-title mb-3">Change history</h2>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead class="table-light">

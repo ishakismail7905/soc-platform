@@ -3,8 +3,8 @@
 @section('title', 'Two-factor verification')
 
 @section('content')
-<div class="card shadow-sm border-0">
-    <div class="card-body p-4">
+<div class="card">
+    <div class="card-body">
         <h1 class="h4 mb-1">Two-factor verification</h1>
         <p class="text-body-secondary small mb-4">Enter the 6-digit code from your authenticator app.</p>
 
@@ -19,7 +19,7 @@
                 <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
                        autocomplete="one-time-code" class="form-control form-control-lg font-monospace text-center" autofocus required>
             </div>
-            <button type="submit" class="btn btn-primary w-100">Verify</button>
+            <button type="submit" class="btn btn-dark w-100">Verify</button>
         </form>
 
         <details class="mt-4">

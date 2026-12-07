@@ -10,40 +10,40 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+<div class="row row-cols-2 row-cols-xl-4 g-3 mb-3">
     <div class="col">
-        <div class="card border-0 shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">My open cases</div>
-            <div class="h3 fw-bold mb-0">{{ $counts['open'] }}</div>
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">My open cases</div>
+            <div class="stat-figure">{{ $counts['open'] }}</div>
         </div></div>
     </div>
     <div class="col">
-        <div class="card border-0 shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Waiting for my acknowledgment</div>
-            <div class="h3 fw-bold mb-1">{{ $counts['waiting'] }}</div>
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Waiting for my acknowledgment</div>
+            <div class="stat-figure">{{ $counts['waiting'] }}</div>
             @if ($firstWaiting)
-                <div class="small text-body-secondary">{{ ucfirst($firstWaiting->severity->value) }} · {{ \App\Support\CaseTargetCell::for($firstWaiting, $now)->label }}</div>
+                <div class="stat-note">{{ ucfirst($firstWaiting->severity->value) }} · {{ \App\Support\CaseTargetCell::for($firstWaiting, $now)->label }}</div>
             @endif
         </div></div>
     </div>
     <div class="col">
-        <div class="card border-0 shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Triage queue (my clients)</div>
-            <div class="h3 fw-bold mb-1">{{ number_format($counts['triage']) }}</div>
-            <div class="small text-body-secondary">New alerts, no rule matched</div>
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Triage queue (my clients)</div>
+            <div class="stat-figure">{{ number_format($counts['triage']) }}</div>
+            <div class="stat-note">New alerts, no rule matched</div>
         </div></div>
     </div>
     <div class="col">
-        <div class="card border-0 shadow-sm h-100"><div class="card-body">
-            <div class="small text-body-secondary">Resolved this week</div>
-            <div class="h3 fw-bold mb-0">{{ $counts['resolved_this_week'] }}</div>
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Resolved this week</div>
+            <div class="stat-figure">{{ $counts['resolved_this_week'] }}</div>
         </div></div>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm mb-3"><div class="card-body">
-    <div class="d-flex align-items-baseline mb-2">
-        <h2 class="h6 fw-bold mb-0 me-auto">My assigned cases</h2>
+<div class="card mb-3"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+        <h2 class="card-title mb-0 me-auto">My assigned cases</h2>
         <span class="small text-body-secondary">Sorted by response target, the most urgent first</span>
     </div>
     <div class="table-responsive">
@@ -57,18 +57,11 @@
                     @php($cell = \App\Support\CaseTargetCell::for($case, $now))
                     <tr>
                         <td class="font-monospace text-nowrap">{{ $case->reference() }}</td>
-                        <td>{{ $case->title }}</td>
+                        <td class="title-fit">{{ $case->title }}</td>
                         <td><span class="badge {{ $case->severity->badgeClass() }}">{{ $case->severity->label() }}</span></td>
-                        <td>{{ $case->client?->name ?? 'Internal' }}</td>
-                        <td class="text-nowrap">
-                            @if ($cell->alarm)
-                                <span class="badge border border-2 border-dark text-dark fw-bold" title="{{ $cell->hint }}">{{ $cell->label }}</span>
-                                <span class="visually-hidden">{{ $cell->hint }}</span>
-                            @else
-                                <span title="{{ $cell->hint }}">{{ $cell->label }}</span>
-                            @endif
-                        </td>
-                        <td><span class="badge rounded-pill border text-body">{{ $case->status->label() }}</span></td>
+                        <td class="text-nowrap">{{ $case->client?->name ?? 'Internal' }}</td>
+                        <td class="text-nowrap">@include('cases.partials.target')</td>
+                        <td><span class="status">{{ $case->status->label() }}</span></td>
                         <td class="text-end text-nowrap">
                             @if ($case->status === \App\Enums\CaseStatus::Open)
                                 <form method="POST" action="{{ route('cases.acknowledge', $case->id) }}" class="d-inline">
@@ -87,9 +80,9 @@
     </div>
 </div></div>
 
-<div class="card border-0 shadow-sm"><div class="card-body">
-    <div class="d-flex align-items-center mb-2">
-        <h2 class="h6 fw-bold mb-0 me-auto">Triage queue: unmatched New alerts for my clients</h2>
+<div class="card"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h2 class="card-title mb-0 me-auto">Triage queue: unmatched New alerts for my clients</h2>
         <a href="{{ route('alerts.index') }}" class="btn btn-outline-dark btn-sm">Open alert queue</a>
     </div>
     <div class="table-responsive">
@@ -103,10 +96,10 @@
                     <tr>
                         <td class="font-monospace text-nowrap">{{ $alert->reference() }}</td>
                         <td class="text-nowrap" title="{{ $alert->received_at->copy()->setTimezone(config('app.timezone'))->format('d M Y H:i') }} MYT">{{ $alert->received_at->copy()->setTimezone(config('app.timezone'))->format($alert->received_at->isToday() ? 'H:i' : 'd M H:i') }}</td>
-                        <td>{{ $alert->source_tool }}</td>
+                        <td class="text-nowrap">{{ $alert->source_tool }}</td>
                         <td>{{ $alert->event_type->label() }}</td>
                         <td><span class="badge {{ $alert->severity->badgeClass() }}">{{ $alert->severity->label() }}</span></td>
-                        <td><span class="badge rounded-pill border text-body">New</span></td>
+                        <td><span class="status">New</span></td>
                         <td class="text-end"><a href="{{ route('alerts.show', $alert->id) }}" class="btn btn-outline-dark btn-sm">Review<span class="visually-hidden"> {{ $alert->reference() }}</span></a></td>
                     </tr>
                 @empty

@@ -8,9 +8,9 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('cases.index') }}" class="card border-0 shadow-sm mb-3">
+<form method="GET" action="{{ route('cases.index') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
-        <div class="col-lg-3">
+        <div class="col-12 col-xl-2">
             <label for="q" class="form-label small fw-semibold">Search</label>
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm" maxlength="100" placeholder="Search case ID, title…">
         </div>
@@ -66,14 +66,14 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-12 d-flex gap-2">
+        <div class="col-12 col-xl-auto d-flex gap-2">
             <button type="submit" class="btn btn-outline-dark btn-sm">Filter</button>
             <a href="{{ route('cases.index') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
         </div>
     </div>
 </form>
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
         <div class="d-flex small text-body-secondary mb-2">
             <span class="me-auto">{{ $cases->total() }} {{ $cases->total() === 1 ? 'case' : 'cases' }}</span>
@@ -87,7 +87,7 @@
                         <th scope="col">Title</th>
                         <th scope="col">Severity</th>
                         <th scope="col">Client</th>
-                        <th scope="col">Alerts</th>
+                        <th scope="col" class="num">Alerts</th>
                         <th scope="col">Assigned to</th>
                         <th scope="col">Opened (MYT)</th>
                         <th scope="col">Response target</th>
@@ -101,10 +101,10 @@
                             <td class="font-monospace small text-nowrap">
                                 <a href="{{ route('cases.show', $case->id) }}">{{ $case->reference() }}</a>
                             </td>
-                            <td class="small">{{ $case->title }}</td>
+                            <td class="title-fit">{{ $case->title }}</td>
                             <td><span class="badge {{ $case->severity->badgeClass() }}">{{ $case->severity->label() }}</span></td>
-                            <td class="small">{{ $case->client?->name ?? 'Internal' }}</td>
-                            <td class="small">{{ $case->alerts_count }}</td>
+                            <td class="text-nowrap">{{ $case->client?->name ?? 'Internal' }}</td>
+                            <td class="num">{{ $case->alerts_count }}</td>
                             <td class="small">
                                 @if ($canAssign && in_array($case->status, [\App\Enums\CaseStatus::Open, \App\Enums\CaseStatus::InProgress], true))
                                     @php($options = $assignees[(string) $case->client_id] ?? collect())
@@ -118,22 +118,15 @@
                                                 <option value="{{ $person->id }}">{{ $person->name }}</option>
                                             @endforeach
                                         </select>
-                                        <button type="submit" class="btn btn-dark btn-sm">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</button>
+                                        <button type="submit" class="btn btn-outline-dark btn-sm">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</button>
                                     </form>
                                 @else
                                     {{ $case->assignee?->name ?? 'Unassigned' }}
                                 @endif
                             </td>
                             <td class="small text-nowrap">{{ $case->opened_at->copy()->setTimezone(config('app.timezone'))->format('d M H:i') }}</td>
-                            <td class="small text-nowrap">
-                                @if ($cell->alarm)
-                                    <span class="badge border border-2 border-dark text-dark fw-bold" title="{{ $cell->hint }}">{{ $cell->label }}</span>
-                                    <span class="visually-hidden">{{ $cell->hint }}</span>
-                                @else
-                                    <span title="{{ $cell->hint }}">{{ $cell->label }}</span>
-                                @endif
-                            </td>
-                            <td><span class="badge rounded-pill border text-body">{{ $case->status->label() }}</span></td>
+                            <td class="small text-nowrap">@include('cases.partials.target')</td>
+                            <td><span class="status">{{ $case->status->label() }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="small text-body-secondary">No cases match these filters.</td></tr>

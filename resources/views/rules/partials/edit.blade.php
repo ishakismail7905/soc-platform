@@ -1,7 +1,7 @@
 @php($code = $rule->code->value)
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Edit rule: {{ $code }} {{ $rule->code->label() }}</h2>
+        <h2 class="card-title mb-3">Edit rule: {{ $code }} {{ $rule->code->label() }}</h2>
 
         @if ($errors->any())
             <div class="alert alert-danger py-2 small" role="alert">

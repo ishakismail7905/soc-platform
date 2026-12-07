@@ -1,7 +1,7 @@
 @php($isSelf = $editing->is(auth()->user()))
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">Edit account: {{ $editing->name }}</h2>
+        <h2 class="card-title mb-3">Edit account: {{ $editing->name }}</h2>
 
         @if ($errors->any())
             <div class="alert alert-danger py-2 small" role="alert">
@@ -82,15 +82,15 @@
                 <dt class="fw-normal text-body-secondary">Status</dt>
                 <dd class="mb-0 d-flex gap-2 align-items-center">
                     @if (! $editing->is_active)
-                        <span class="badge text-bg-secondary">Deactivated</span>
+                        <span class="status status-off">Deactivated</span>
                     @elseif ($editing->locked_at)
-                        <span class="badge text-bg-danger">LOCKED</span>
+                        <span class="status status-alert">LOCKED</span>
                         <form method="POST" action="{{ route('admin.users.unlock', $editing) }}" class="m-0">
                             @csrf
                             <button type="submit" class="btn btn-outline-dark btn-sm">Unlock</button>
                         </form>
                     @else
-                        <span class="badge text-bg-success">Active</span>
+                        <span class="status status-on">Active</span>
                     @endif
                 </dd>
             </div>

@@ -22,10 +22,10 @@
 <form method="POST" action="{{ route('targets.update') }}" novalidate>
     @csrf
     @method('PUT')
-    <div class="card border-0 shadow-sm mb-3">
+    <div class="card mb-3">
         <div class="card-body">
             <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
-                <h2 class="h6 fw-bold mb-0 me-auto">Default targets by severity</h2>
+                <h2 class="card-title mb-0 me-auto">Default targets by severity</h2>
                 <span class="small text-body-secondary">Working days = Monday to Friday</span>
             </div>
             <div class="table-responsive">
@@ -75,16 +75,16 @@
         <input id="reason" name="reason" value="{{ old('targets') ? old('reason') : '' }}" maxlength="500" required
                class="form-control form-control-sm w-auto flex-grow-1 @error('reason') is-invalid @enderror"
                placeholder="Reason for the change (required, audited)">
-        <button type="submit" class="btn btn-dark">Save targets</button>
+        <button type="submit" class="btn btn-dark btn-sm">Save targets</button>
         <span class="small text-body-secondary">Changes apply to new cases and are written to the audit log.</span>
     </div>
 </form>
 
 <div class="row g-3 mb-3">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card h-100">
             <div class="card-body">
-                <h2 class="h6 fw-bold mb-3">Response-target monitor</h2>
+                <h2 class="card-title mb-3">Response-target monitor</h2>
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <label for="near_percent" class="form-label small fw-semibold">"Nearly used up" threshold</label>
@@ -104,10 +104,10 @@
     </div>
 
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm h-100" id="overrides">
+        <div class="card h-100" id="overrides">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0 me-auto">Per-client overrides ({{ $overrides->count() }})</h2>
+                    <h2 class="card-title mb-0 me-auto">Per-client overrides ({{ $overrides->count() }})</h2>
                     <a href="{{ route('targets.index', ['add' => 1]) }}#add-override" class="btn btn-outline-dark btn-sm">+ Add override</a>
                 </div>
                 <div class="table-responsive">
@@ -151,9 +151,9 @@
 </div>
 
 @if ($adding || old('client_id'))
-    <div class="card border-0 shadow-sm mb-3" id="add-override">
+    <div class="card mb-3" id="add-override">
         <div class="card-body">
-            <h2 class="h6 fw-bold mb-3">Add override</h2>
+            <h2 class="card-title mb-3">Add override</h2>
             <p class="small text-body-secondary">If the client already has an override for that severity, this replaces it.</p>
             <form method="POST" action="{{ route('targets.overrides.store') }}" novalidate>
                 @csrf
@@ -204,6 +204,6 @@
 @endif
 
 <div class="alert alert-light border border-dark-subtle small mb-0" role="note">
-    Escalation is shown inside the system (dashboard highlight and banner). Email and Telegram notifications are excluded from this phase (Section 1.5.2).
+    Escalation is shown inside the system (dashboard highlight and banner). Email and Telegram notifications are excluded from this phase.
 </div>
 @endsection

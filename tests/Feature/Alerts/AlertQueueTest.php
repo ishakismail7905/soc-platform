@@ -171,7 +171,7 @@ class AlertQueueTest extends TestCase
             ->assertSee('2026-11-08T06:29:57Z')
             ->assertSee('Warning')
             ->assertSee('VPN-GW (API key anx_abcd1234)')
-            ->assertSee('Processing trace (Figure 3.26)')
+            ->assertSee('Processing trace')
             ->assertSee('API key valid and within rate limit?');
     }
 

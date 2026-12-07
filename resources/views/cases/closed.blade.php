@@ -5,14 +5,14 @@
 
 @section('content')
 <div class="alert alert-light border small py-2" role="note">
-    Read-only view. The Auditor can open closed cases to check how incidents were handled, but cannot edit, reopen, assign or comment. Export is limited to audit trail extracts (Table 3.2).
+    Read-only view. The Auditor can open closed cases to check how incidents were handled, but cannot edit, reopen, assign or comment. Export is limited to audit trail extracts.
 </div>
 
 @if ($errors->any())
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('cases.closed') }}" class="card border-0 shadow-sm mb-3">
+<form method="GET" action="{{ route('cases.closed') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
         <div class="col-md-3">
             <label for="q" class="form-label small fw-semibold">Search</label>
@@ -54,15 +54,15 @@
             </select>
         </div>
         <div class="col-md-1 d-flex gap-2">
-            <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+            <button type="submit" class="btn btn-outline-dark btn-sm">Filter</button>
         </div>
     </div>
 </form>
 
-<div class="card border-0 shadow-sm mb-3">
+<div class="card mb-3">
     <div class="card-body">
         <div class="d-flex align-items-baseline mb-2">
-            <h2 class="h6 fw-bold me-auto mb-0">Closed cases</h2>
+            <h2 class="card-title me-auto mb-0">Closed cases</h2>
             <span class="small text-body-secondary">{{ $cases->count() }} of {{ $cases->total() }}</span>
         </div>
         <div class="table-responsive">
@@ -104,10 +104,10 @@
 @if ($selected)
     <div class="row g-3">
         <div class="col-xl-6">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body small">
                     <div class="d-flex align-items-start gap-2 mb-2">
-                        <h2 class="h6 fw-bold me-auto mb-0">{{ $selected->reference() }} · {{ $selected->title }}</h2>
+                        <h2 class="card-title me-auto mb-0">{{ $selected->reference() }} · {{ $selected->title }}</h2>
                         <span class="badge {{ $selected->severity->badgeClass() }}">{{ $selected->severity->label() }}</span>
                         <span class="badge text-bg-light border">Closed</span>
                     </div>
@@ -140,10 +140,10 @@
         </div>
 
         <div class="col-xl-6">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body small">
                     <div class="d-flex align-items-center mb-2">
-                        <h2 class="h6 fw-bold me-auto mb-0">Case audit trail</h2>
+                        <h2 class="card-title me-auto mb-0">Case audit trail</h2>
                         @can('audit.export')
                             <a class="btn btn-dark btn-sm" href="{{ route('cases.closed.export', ['case' => $selected->id]) }}">Export extract (CSV)</a>
                         @endcan

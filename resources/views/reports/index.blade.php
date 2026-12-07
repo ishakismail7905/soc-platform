@@ -12,8 +12,8 @@
 
 <div class="row g-3 mb-3">
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm"><div class="card-body small">
-            <h2 class="h6 fw-bold mb-3">Generate report</h2>
+        <div class="card"><div class="card-body small">
+            <h2 class="card-title mb-3">Generate report</h2>
             {{-- Preview is a plain GET. "Generate PDF" turns the same form into a POST and brings the CSRF
                  token itself, so the token never ends up in the preview's address. --}}
             <form method="GET" action="{{ route('reports.index') }}">
@@ -67,15 +67,15 @@
     </div>
 
     <div class="col-xl-6">
-        <div class="card border-0 shadow-sm"><div class="card-body">
+        <div class="card"><div class="card-body">
             @if ($preview)
-                <h2 class="h6 fw-bold mb-1">Preview: {{ lcfirst($preview['label']) }}</h2>
+                <h2 class="card-title mb-1">Preview: {{ lcfirst($preview['label']) }}</h2>
                 <p class="small text-body-secondary">{{ $preview['data']['clientName'] ?? 'Internal · not for the client' }}{{ $preview['period'] ? ' · '.$preview['period'] : '' }}</p>
                 <div class="report-preview" tabindex="0" role="region" aria-label="Report preview">
                     @include($preview['view'], $preview['data'])
                 </div>
             @else
-                <h2 class="h6 fw-bold mb-3">Preview</h2>
+                <h2 class="card-title mb-3">Preview</h2>
                 <p class="small text-body-secondary mb-0">
                     Choose a report and press Preview to read it here first. Opening a preview is recorded in the activity log.
                     The monthly client report is sanitised: no internal notes, no raw logs, no other clients.
@@ -85,8 +85,8 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm"><div class="card-body">
-    <h2 class="h6 fw-bold mb-3">Generated reports</h2>
+<div class="card"><div class="card-body">
+    <h2 class="card-title mb-3">Generated reports</h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle small mb-0">
             <thead class="table-light"><tr>

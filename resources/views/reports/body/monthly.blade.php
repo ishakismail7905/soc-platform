@@ -1,5 +1,5 @@
 {{-- Monthly client report. The data holds PortalCase objects and totals only (FR-14, ReportContents). --}}
-<h3 class="h6 fw-bold">This month</h3>
+<h3 class="card-title">This month</h3>
 <table class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Incidents opened</th><td>{{ $opened }}</td></tr>
@@ -8,13 +8,13 @@
     </tbody>
 </table>
 
-<h3 class="h6 fw-bold">Alert trend</h3>
+<h3 class="card-title">Alert trend</h3>
 @include('reports.body.trend', ['stepHeading' => 'Days'])
 
-<h3 class="h6 fw-bold">Incidents opened, by severity</h3>
+<h3 class="card-title">Incidents opened, by severity</h3>
 @include('reports.body.severity')
 
-<h3 class="h6 fw-bold">Response performance</h3>
+<h3 class="card-title">Response performance</h3>
 <table class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Response targets met</th><td>{{ $targets['percent'] === null ? '—' : $targets['met'].' of '.$targets['judged'].' ('.$targets['percent'].'%)' }}</td></tr>
@@ -25,7 +25,7 @@
 </table>
 <p class="small text-body-secondary">Targets count the incidents resolved this month; an incident meets them when it was both acknowledged and resolved in time. The mean times count the incidents opened this month.</p>
 
-<h3 class="h6 fw-bold">Incidents</h3>
+<h3 class="card-title">Incidents</h3>
 @if ($cases->isEmpty())
     <p class="small">No incidents were opened or resolved this month.</p>
 @else
@@ -49,7 +49,7 @@
 
 @php($summaries = $cases->filter(fn ($case) => $case->resolutionSummary !== null))
 @if ($summaries->isNotEmpty())
-    <h3 class="h6 fw-bold">Resolution summaries</h3>
+    <h3 class="card-title">Resolution summaries</h3>
     @foreach ($summaries as $case)
         <h4 class="small fw-bold mb-1">{{ $case->reference }} · {{ $case->summary }}</h4>
         <p class="small text-pre-wrap text-break">{{ $case->resolutionSummary }}</p>

@@ -1,6 +1,6 @@
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
-        <h2 class="h6 fw-bold mb-3">{{ $editing ? 'Edit client: '.$editing->name : 'Add client' }}</h2>
+        <h2 class="card-title mb-3">{{ $editing ? 'Edit client: '.$editing->name : 'Add client' }}</h2>
 
         @if ($errors->any())
             <div class="alert alert-danger py-2 small" role="alert">
@@ -39,9 +39,9 @@
                     <dt class="fw-normal text-body-secondary">Status</dt>
                     <dd class="mb-0">
                         @if ($editing->is_active)
-                            <span class="badge text-bg-success">Active</span>
+                            <span class="status status-on">Active</span>
                         @else
-                            <span class="badge text-bg-secondary">Inactive</span>
+                            <span class="status status-off">Inactive</span>
                         @endif
                     </dd>
                 </div>
@@ -67,7 +67,7 @@
 
         <p class="small text-body-secondary mt-3 mb-0">
             Client changes are written to the audit log. Clients are deactivated, never deleted:
-            their cases and audit trail are kept for at least 2 years (NFR-7).
+            their cases and audit trail are kept for at least 2 years.
         </p>
     </div>
 </div>

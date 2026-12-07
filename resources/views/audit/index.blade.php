@@ -10,7 +10,7 @@
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
 
-<form method="GET" action="{{ route('audit.index') }}" class="card border-0 shadow-sm mb-3">
+<form method="GET" action="{{ route('audit.index') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
         <div class="col-md-3">
             <label for="event" class="form-label small fw-semibold">Event</label>
@@ -48,7 +48,7 @@
             <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="form-control form-control-sm">
         </div>
         <div class="col-12 d-flex gap-2">
-            <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+            <button type="submit" class="btn btn-outline-dark btn-sm">Filter</button>
             <a href="{{ route('audit.index') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
             @can('audit.export')
                 <a href="{{ route('audit.export', request()->query()) }}" class="btn btn-outline-dark btn-sm ms-auto">Export extract (CSV)</a>
@@ -57,7 +57,7 @@
     </div>
 </form>
 
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0 small">
@@ -92,7 +92,7 @@
                                 @endif
                             </td>
                             <td>{{ $roleLabel ?? '—' }}</td>
-                            <td><span class="badge text-bg-light border font-monospace">{{ $log->event }}</span></td>
+                            <td><span class="event-code font-monospace">{{ $log->event }}</span></td>
                             <td class="text-nowrap">{{ $log->subject_type ? class_basename($log->subject_type).' #'.$log->subject_id : '—' }}</td>
                             <td title="{{ $detail }}">{{ \Illuminate\Support\Str::limit($detail, 90) }}</td>
                             <td class="font-monospace">{{ $log->ip_address ?? '—' }}</td>

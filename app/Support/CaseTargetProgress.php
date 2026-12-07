@@ -20,6 +20,7 @@ final class CaseTargetProgress
         public readonly string $state,
         public readonly int $percent,
         public readonly bool $alarm = false,
+        public readonly bool $breached = false,
     ) {}
 
     /** @return array{ack: self, resolve: self}|null null when the case has no due times (opened before targets existed) */
@@ -61,11 +62,11 @@ final class CaseTargetProgress
 
             return $doneAt->lessThanOrEqualTo($due)
                 ? new self($heading, "Met · {$took} of {$length}", $bar)
-                : new self($heading, "Breached · took {$took}", 100, true);
+                : new self($heading, "Breached · took {$took}", 100, true, true);
         }
 
         if ($now->greaterThanOrEqualTo($due)) {
-            return new self($heading, 'Breached · was due '.self::local($due), 100, true);
+            return new self($heading, 'Breached · was due '.self::local($due), 100, true, true);
         }
 
         return new self($heading, ((int) floor($used)).'% used · due '.self::local($due), $bar,

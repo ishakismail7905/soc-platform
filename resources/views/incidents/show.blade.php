@@ -27,10 +27,10 @@
 
 <div class="row g-3">
     <div class="col-xl-8">
-        <div class="card border-0 shadow-sm">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-start gap-2 mb-2">
-                    <h2 class="h6 fw-bold mb-0 me-auto">
+                    <h2 class="card-title mb-0 me-auto">
                         {{ $incident->reference() }} · {{ $incident->title }} (rule {{ $incident->rule->value }}) · {{ $incident->client?->name ?? 'Internal' }}
                     </h2>
                     <span class="badge {{ $incident->severity->badgeClass() }}">{{ $incident->severity->label() }}</span>
@@ -102,9 +102,9 @@
 
     @if ($canChange)
         <div class="col-xl-4">
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <div class="card-body">
-                    <h2 class="h6 fw-bold mb-3">Merge into another open incident</h2>
+                    <h2 class="card-title mb-3">Merge into another open incident</h2>
 
                     <form method="GET" action="{{ route('incidents.show', $incident->id) }}" class="mb-3">
                         <label for="target" class="form-label small fw-semibold">Target incident</label>

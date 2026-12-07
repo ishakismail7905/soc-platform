@@ -164,7 +164,7 @@ class ResponseTargetTest extends TestCase
             ->assertSee('Per-client overrides (0)')
             ->assertSee('Save targets')
             ->assertSee('Changes apply to new cases and are written to the audit log.')
-            ->assertSee('Escalation is shown inside the system (dashboard highlight and banner). Email and Telegram notifications are excluded from this phase (Section 1.5.2).')
+            ->assertSee('Escalation is shown inside the system (dashboard highlight and banner). Email and Telegram notifications are excluded from this phase.')
             // The sidebar item lights up.
             ->assertSee('href="'.route('targets.index').'"', false)
             // Each default is a number plus a unit select, prefilled from the table.
