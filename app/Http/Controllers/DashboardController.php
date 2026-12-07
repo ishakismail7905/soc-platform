@@ -28,7 +28,7 @@ class DashboardController extends Controller
         }
 
         if ($user->can('portal.view')) {
-            return view('dashboard.client');
+            return app(PortalController::class)->dashboard($request);
         }
 
         if ($user->role === Role::Auditor) {

@@ -8,7 +8,7 @@ use App\Models\IncidentCase;
 use App\Services\ActivityLogger;
 use App\Services\CaseService;
 use App\Support\AuditEvent;
-use Illuminate\Contracts\Filesystem\Filesystem;
+use App\Support\StoredFile;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,23 +45,18 @@ class CaseEvidenceController extends Controller
         // Looked up through the case, so another case's file cannot be fetched through this URL.
         $evidence = CaseEvidence::where('case_id', $case->id)->find($evidenceId) ?? abort(403);
 
-        $disk = Storage::disk('local');
-        abort_unless($disk->exists($evidence->stored_path), 404);
+        abort_unless(Storage::disk('local')->exists($evidence->stored_path), 404);
 
         // Review finding F6: the file must still be the one uploaded. A size or SHA-256 mismatch is
         // logged and nothing is sent; the user gets the generic error page, not the reason.
-        $actual = ['size' => (int) $disk->size($evidence->stored_path), 'sha256' => $this->sha256($disk, $evidence->stored_path)];
-        if ($actual['size'] !== (int) $evidence->size || ! hash_equals($evidence->sha256, $actual['sha256'])) {
+        $mismatch = StoredFile::mismatch($evidence->stored_path, $evidence->size, $evidence->sha256);
+        if ($mismatch !== null) {
             $this->logger->log(AuditEvent::EVIDENCE_INTEGRITY_FAILED, $case, [
                 'client_id' => $case->client_id,
                 'case' => $case->reference(),
                 'evidence_id' => $evidence->id,
                 'file' => $evidence->original_name,
-                'expected_size' => (int) $evidence->size,
-                'actual_size' => $actual['size'],
-                'expected_sha256' => $evidence->sha256,
-                'actual_sha256' => $actual['sha256'],
-            ], $request->user());
+            ] + $mismatch, $request->user());
             abort(500);
         }
 
@@ -75,27 +70,7 @@ class CaseEvidenceController extends Controller
             'sha256' => $evidence->sha256,
         ], $request->user());
 
-        return response()->streamDownload(function () use ($disk, $evidence) {
-            $stream = $disk->readStream($evidence->stored_path);
-            fpassthru($stream);
-            fclose($stream);
-        }, CaseService::displayName($evidence->original_name), [
-            'Content-Type' => 'application/octet-stream',
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Length' => (string) $evidence->size,
-            'Cache-Control' => 'private, no-store',
-        ]);
-    }
-
-    /** SHA-256 of the stored file, read as a stream so a large file is not loaded into memory. */
-    private function sha256(Filesystem $disk, string $path): string
-    {
-        $stream = $disk->readStream($path);
-        $context = hash_init('sha256');
-        hash_update_stream($context, $stream);
-        fclose($stream);
-
-        return hash_final($context);
+        return StoredFile::download($evidence->stored_path, CaseService::displayName($evidence->original_name), $evidence->size, 'application/octet-stream');
     }
 
     /** Same 403 for another client's case and a missing one. */

@@ -72,8 +72,7 @@ class IncidentService
     {
         [$incident, $case] = $this->create($rule, $title, $clientId, $alerts);
 
-        $this->attach($incident, $alerts, $rule);
-
+        // Logged first, so an escalation on the same alerts follows it in the case history.
         // Opened by the system, not by a person; if an upload triggered it, the uploader is the actor on the row.
         $this->logAfterCommit(AuditEvent::INCIDENT_CREATED, $incident, [
             'client_id' => $clientId,
@@ -83,6 +82,8 @@ class IncidentService
             'case' => $case->reference(),
             'alerts' => $alerts->pluck('id')->sort()->values()->all(),
         ]);
+
+        $this->attach($incident, $alerts, $rule);
 
         return $incident;
     }
@@ -276,12 +277,14 @@ class IncidentService
     private function create(RuleCode $rule, string $title, ?int $clientId, Collection $alerts): array
     {
         $first = $alerts->sortBy('detected_at')->first();
+        // Born with the highest alert severity (FR-5), so opening a case is not logged as a severity change.
+        $severity = $this->highest($alerts->pluck('severity')->all());
 
         $incident = new Incident(['title' => Str::limit($title, 197)]);
         $incident->forceFill([
             'client_id' => $clientId,
             'rule' => $rule,
-            'severity' => $first->severity,
+            'severity' => $severity,
             'status' => IncidentStatus::Open,
             'first_seen_at' => $first->detected_at,
             'last_seen_at' => $first->detected_at,
@@ -293,7 +296,7 @@ class IncidentService
             'incident_id' => $incident->id,
             'client_id' => $clientId,
             'title' => $incident->title,
-            'severity' => $first->severity,
+            'severity' => $severity,
             'status' => CaseStatus::Open,
             'opened_at' => $now,
             'timers_started_at' => $now,

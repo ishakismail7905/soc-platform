@@ -447,4 +447,40 @@ class CorrelationEngineTest extends TestCase
         $this->assertTrue($row->properties['automatic']);
         $this->assertSame(['from' => 'low', 'to' => 'high'], $row->properties['severity']);
     }
+
+    public function test_r2_counts_failures_on_one_host_across_accounts(): void
+    {
+        // Wireframe 08: "Failed logins on one account or host". Each attempt uses another username and IP.
+        foreach (range(0, 4) as $i) {
+            $this->arrive(['event_type' => 'auth_failure', 'username' => "user{$i}", 'asset' => 'app-srv-01',
+                'source_ip' => '203.0.113.'.(10 + $i), 'detected_at' => $this->at($i)]);
+        }
+
+        $incident = Incident::sole();
+        $this->assertSame(RuleCode::R2, $incident->rule);
+        $this->assertSame('Brute force against app-srv-01', $incident->title);
+    }
+
+    public function test_a_batch_stored_before_correlation_still_escalates(): void
+    {
+        // A port scan, five failures and a success from one IP, all stored first (one API request) and
+        // correlated afterwards: R1 groups the lot on the first alert, and R2 must still see the rest.
+        $ip = ['source_ip' => '203.0.113.66', 'asset' => 'app-srv-01'];
+        $batch = [$this->alert(['event_type' => 'port_scan', 'detected_at' => $this->at(0)] + $ip)];
+        foreach (range(0, 4) as $i) {
+            $batch[] = $this->alert(['event_type' => 'auth_failure', 'username' => "user{$i}", 'detected_at' => $this->at(1, $i * 20)] + $ip);
+        }
+        $batch[] = $success = $this->alert(['event_type' => 'auth_success', 'username' => 'user2', 'detected_at' => $this->at(3)] + $ip);
+
+        foreach ($batch as $alert) {
+            app(CorrelationEngine::class)->process($alert);
+        }
+
+        $incident = Incident::sole();
+        $this->assertSame(RuleCode::R2, $incident->rule);
+        $this->assertSame(AlertSeverity::High, $incident->severity);
+        $this->assertSame(AlertSeverity::High, $incident->incidentCase->severity);
+        $this->assertSame(RuleCode::R2, $success->fresh()->correlation_rule);
+        $this->assertSame(7, $incident->alerts()->count());
+    }
 }

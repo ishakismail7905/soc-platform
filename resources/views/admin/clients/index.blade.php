@@ -61,6 +61,25 @@
     @endif
 </div>
 
+@can('settings.manage')
+    {{-- Moves to System Settings (wireframe 18) in Plan 6. --}}
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <h2 class="h6 fw-bold mb-0">Client portal</h2>
+                <span class="badge {{ $commentsEnabled ? 'text-bg-success' : 'text-bg-secondary' }}">Comments {{ $commentsEnabled ? 'on' : 'off' }}</span>
+            </div>
+            <p class="small text-body-secondary mb-2">When comments are on, Client Viewers can write to Ardia Nexus on their own incidents. When off, earlier comments stay readable. Every change is logged.</p>
+            <form method="POST" action="{{ route('settings.portal') }}">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="comments_enabled" value="{{ $commentsEnabled ? '0' : '1' }}">
+                <button type="submit" class="btn btn-outline-dark btn-sm">Turn comments {{ $commentsEnabled ? 'off' : 'on' }}</button>
+            </form>
+        </div>
+    </div>
+@endcan
+
 <div class="card border-0 shadow-sm mt-3">
     <div class="card-body">
         <h2 class="h6 fw-bold mb-2">Client separation rules (FR-14)</h2>

@@ -1,0 +1,87 @@
+Sprint 5 data dictionary (2026-12-07)
+
+
+
+ laravel.reports .. 
+ Columns .. 12 
+ Size .. 64.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ type varchar, utf8mb4_unicode_ci .. varchar(20) 
+ client_id bigint, nullable .. bigint unsigned 
+ case_id bigint, nullable .. bigint unsigned 
+ period_start date, nullable .. date 
+ period_end date, nullable .. date 
+ generated_by bigint, nullable .. bigint unsigned 
+ stored_path varchar, utf8mb4_unicode_ci .. varchar(255) 
+ size int .. int unsigned 
+ sha256 char, utf8mb4_unicode_ci .. char(64) 
+ created_at datetime .. CURRENT_TIMESTAMP datetime 
+ scheduled_key varchar, stored, nullable, utf8mb4_unicode_ci .. varchar(60) 
+
+ Index .. 
+ primary id .. btree, primary 
+ reports_case_id_foreign case_id .. btree 
+ reports_client_id_type_period_start_index client_id, type, period_start btree, compound 
+ reports_generated_by_foreign generated_by .. btree 
+ reports_scheduled_key_unique scheduled_key .. btree, unique 
+ reports_stored_path_unique stored_path .. btree, unique 
+
+ Foreign Key .. On Update / On Delete 
+ reports_case_id_foreign case_id references id on cases no action / restrict 
+ reports_client_id_foreign client_id references id on clients no action / restrict 
+ reports_generated_by_foreign generated_by references id on users no action / restrict 
+
+
+
+
+ laravel.case_comments .. 
+ Columns .. 5 
+ Size .. 48.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ case_id bigint .. bigint unsigned 
+ user_id bigint .. bigint unsigned 
+ body text, utf8mb4_unicode_ci .. text 
+ created_at datetime .. CURRENT_TIMESTAMP datetime 
+
+ Index .. 
+ case_comments_case_id_created_at_index case_id, created_at . btree, compound 
+ case_comments_user_id_foreign user_id .. btree 
+ primary id .. btree, primary 
+
+ Foreign Key .. On Update / On Delete 
+ case_comments_case_id_foreign case_id references id on cases no action / restrict 
+ case_comments_user_id_foreign user_id references id on users no action / restrict 
+
+
+
+
+ laravel.settings .. 
+ Columns .. 6 
+ Size .. 32.00 KB 
+ Engine .. InnoDB 
+ Collation .. utf8mb4_unicode_ci 
+
+ Column .. Type 
+ id bigint, autoincrement .. bigint unsigned 
+ key varchar, utf8mb4_unicode_ci .. varchar(100) 
+ value json .. json 
+ updated_by bigint, nullable .. bigint unsigned 
+ created_at timestamp, nullable .. timestamp 
+ updated_at timestamp, nullable .. timestamp 
+
+ Index .. 
+ primary id .. btree, primary 
+ settings_key_unique key .. btree, unique 
+ settings_updated_by_foreign updated_by .. btree 
+
+ Foreign Key .. On Update / On Delete 
+ settings_updated_by_foreign updated_by references id on users no action / restrict 
+

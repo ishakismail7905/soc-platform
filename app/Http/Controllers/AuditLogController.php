@@ -51,7 +51,7 @@ class AuditLogController extends Controller
 
         $query = ActivityLog::query()
             ->where(fn (Builder $q) => $q->whereIn('event', AuditEvent::caseTrail())
-                ->orWhere(fn (Builder $q) => $q->where('event', AuditEvent::AUDIT_EXPORTED)->where('subject_type', $caseMorph)))
+                ->orWhere(fn (Builder $q) => $q->whereIn('event', [AuditEvent::AUDIT_EXPORTED, AuditEvent::SENSITIVE_VIEW, AuditEvent::REPORT_GENERATED, AuditEvent::REPORT_INTEGRITY_FAILED])->where('subject_type', $caseMorph)))
             ->when($filters['event'] ?? null, fn ($q, $event) => $q->where('event', $event))
             ->when($filters['client_id'] ?? null, fn ($q, $id) => $q->where('client_id', $id))
             ->when($filters['from'] ?? null, fn ($q, $d) => $q->where('occurred_at', '>=', Carbon::parse($d)->startOfDay()))

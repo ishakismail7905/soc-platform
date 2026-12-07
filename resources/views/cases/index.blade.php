@@ -111,7 +111,7 @@
                                     <form method="POST" action="{{ route('cases.assign', $case->id) }}" class="d-flex gap-1">
                                         @csrf
                                         <label for="assignee-{{ $case->id }}" class="visually-hidden">Assign {{ $case->reference() }} to</label>
-                                        <select id="assignee-{{ $case->id }}" name="assignee_id" class="form-select form-select-sm" required>
+                                        <select id="assignee-{{ $case->id }}" name="assignee_id" class="form-select form-select-sm select-fit" required>
                                             <option value="">{{ $case->assignee ? $case->assignee->name : 'Unassigned' }}</option>
                                             @foreach ($options as $person)
                                                 @continue($person->id === $case->assigned_to)

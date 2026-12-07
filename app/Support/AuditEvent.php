@@ -120,6 +120,21 @@ final class AuditEvent
 
     public const TARGETS_UPDATED = 'TARGETS_UPDATED';
 
+    // Sprint 5: client portal (FR-14) and settings
+    public const SENSITIVE_VIEW = 'SENSITIVE_VIEW';
+
+    public const CASE_CLIENT_SUMMARY_CHANGED = 'CASE_CLIENT_SUMMARY_CHANGED';
+
+    public const CASE_CLIENT_COMMENT = 'CASE_CLIENT_COMMENT';
+
+    public const SETTINGS_UPDATED = 'SETTINGS_UPDATED';
+
+    // Sprint 5: PDF reports (FR-16). Downloads are logged as EXPORT.
+    public const REPORT_GENERATED = 'REPORT_GENERATED';
+
+    // A report file is missing or no longer matches the size and SHA-256 recorded when it was made; it was not sent.
+    public const REPORT_INTEGRITY_FAILED = 'REPORT_INTEGRITY_FAILED';
+
     /** Every event code, for the activity-log filter and its validation. @return list<string> */
     public static function all(): array
     {
@@ -133,7 +148,8 @@ final class AuditEvent
      * The events shown on the case audit trail tab (wireframe 15, FR-10): every case change
      * (CASE_*), the target monitor's flags (TARGET_NEAR, TARGET_BREACH), the incident behind the
      * case (INCIDENT_*, ALERTS_MOVED), false positives that changed it and evidence integrity failures. Downloads and extracts
-     * of a case (EXPORT with the case as subject) are added by the query, not listed here.
+     * of a case, and a client opening it (EXPORT and SENSITIVE_VIEW with the case as subject), are added by the query, not listed here.
+     * The same goes for the REPORT_* events of an incident report.
      * TARGETS_UPDATED is configuration, not a case event, so it stays on the activity log only.
      *
      * @return list<string>

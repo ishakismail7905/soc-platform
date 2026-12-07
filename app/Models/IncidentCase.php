@@ -96,6 +96,12 @@ class IncidentCase extends Model
         return $this->hasMany(CaseEvidence::class, 'case_id');
     }
 
+    /** Written by the client's own viewers in the portal (D-3). */
+    public function clientComments(): HasMany
+    {
+        return $this->hasMany(CaseComment::class, 'case_id');
+    }
+
     /** When the response-target timers started: the open time, or the last reopen (D-5). */
     public function timerStart(): Carbon
     {

@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * The timeline merges the notes, the evidence files and the activity-log rows about the case
  * (CASE_*, and later TARGET_*) and its incident (INCIDENT_*, ALERTS_MOVED), newest first. The
  * "note added" and "evidence added" log rows are left out of the timeline because the note or
- * file itself is shown; they stay in the audit trail, which is the case's own hash-chained rows.
+ * file itself is shown, and so are a client's views of the case (SENSITIVE_VIEW), which are not
+ * investigation steps; they stay in the audit trail, which is the case's own hash-chained rows.
  */
 final class CaseTimeline
 {
@@ -37,7 +38,7 @@ final class CaseTimeline
         $logs = ActivityLog::with('user:id,name')
             ->where(fn ($q) => $q
                 ->where(fn ($q) => $q->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)
-                    ->whereNotIn('event', [AuditEvent::CASE_NOTE_ADDED, AuditEvent::CASE_EVIDENCE_ADDED]))
+                    ->whereNotIn('event', [AuditEvent::CASE_NOTE_ADDED, AuditEvent::CASE_EVIDENCE_ADDED, AuditEvent::SENSITIVE_VIEW]))
                 ->orWhere(fn ($q) => $q->where('subject_type', (new Incident)->getMorphClass())->where('subject_id', $case->incident_id)))
             ->get();
         foreach ($logs as $log) {
@@ -84,8 +85,12 @@ final class CaseTimeline
             AuditEvent::CASE_CLOSED => 'Resolution accepted; status Resolved → Closed',
             AuditEvent::CASE_REOPENED => 'Reopened; status Closed → Open, assignment cleared, fresh response targets',
             AuditEvent::CASE_SEVERITY_CHANGED => 'Severity '.ucfirst((string) ($p['severity']['from'] ?? '')).' → '
-                .ucfirst((string) ($p['severity']['to'] ?? '')).' ('.($p['reason'] ?? '').')',
+                .ucfirst((string) ($p['severity']['to'] ?? '')).' ('.($p['reason'] ?? (($p['caused_by'] ?? null) === 'triage' ? 'recalculated after triage' : 'set by correlation')).')',
             AuditEvent::CASE_CLIENT_NOTIFIED => 'Client notified: '.($p['client_notified_at']['to'] ?? '—'),
+            AuditEvent::CASE_CLIENT_SUMMARY_CHANGED => 'Client summary '.(($p['client_summary']['to'] ?? null) === null
+                ? 'set back to the default wording' : 'changed to: '.$p['client_summary']['to']),
+            AuditEvent::CASE_CLIENT_COMMENT => 'Client comment received',
+            AuditEvent::REPORT_GENERATED => 'Incident report generated (PDF)',
             default => ucfirst(strtolower(str_replace('_', ' ', $log->event))).': '.AuditDetail::summarise($log),
         };
     }

@@ -60,6 +60,12 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         $this->configureApiRateLimits();
+
+        // Client comments in the portal (D-3): 10 a minute per viewer.
+        RateLimiter::for('portal-comment', fn (Request $request) => Limit::perMinute(10)->by('portal-comment:'.$request->user()?->id));
+
+        // Making a PDF takes a few seconds of CPU: 10 a minute per person (FR-16).
+        RateLimiter::for('report-generate', fn (Request $request) => Limit::perMinute(10)->by('report-generate:'.$request->user()?->id));
     }
 
     /**

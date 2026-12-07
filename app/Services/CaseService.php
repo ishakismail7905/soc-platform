@@ -10,13 +10,16 @@ use App\Enums\Permission;
 use App\Enums\Role;
 use App\Enums\TargetFlag;
 use App\Http\Requests\Cases\AttachEvidenceRequest;
+use App\Models\CaseComment;
 use App\Models\CaseEvidence;
 use App\Models\CaseNote;
 use App\Models\Incident;
 use App\Models\IncidentCase;
 use App\Models\User;
 use App\Support\AuditEvent;
+use App\Support\Settings;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -353,6 +356,53 @@ class CaseService
             ], $actor);
 
             return $case;
+        });
+    }
+
+    /**
+     * The wording the client reads in the portal (D-1); null goes back to the neutral default.
+     * The policy is checked again under the lock, so a case reassigned a moment ago is refused.
+     */
+    public function changeClientSummary(IncidentCase $case, ?string $summary, User $actor): IncidentCase
+    {
+        return $this->locked($case, function (IncidentCase $case) use ($summary, $actor) {
+            if (! $actor->can('editClientSummary', $case)) {
+                throw new AuthorizationException;
+            }
+            if (! ClientPortal::shows($case)) {
+                throw ValidationException::withMessages(['client_summary' => "{$case->reference()} is not shown in the client portal, so it has no client summary. Nothing was changed."]);
+            }
+            $from = $case->client_summary;
+            if ($from === $summary) {
+                throw ValidationException::withMessages(['client_summary' => 'The client summary already says that. Nothing was changed.']);
+            }
+
+            $case->forceFill(['client_summary' => $summary])->save();
+            $this->log(AuditEvent::CASE_CLIENT_SUMMARY_CHANGED, $case, ['client_summary' => ['from' => $from, 'to' => $summary]], $actor);
+
+            return $case;
+        });
+    }
+
+    /**
+     * A Client Viewer's comment on a case they can see (D-3). The switch and the scope are checked
+     * again under the lock: a case merged a moment ago is refused like any other hidden case.
+     */
+    public function addClientComment(IncidentCase $case, string $body, User $actor): CaseComment
+    {
+        return $this->locked($case, function (IncidentCase $case) use ($body, $actor) {
+            $allowed = $actor->can(Permission::PortalComment->value)
+                && Settings::fresh(Settings::PORTAL_COMMENTS)
+                && app(ClientPortal::class)->casesFor($actor)->whereKey($case->id)->exists();
+            if (! $allowed) {
+                throw new AuthorizationException;
+            }
+
+            $comment = new CaseComment(['body' => $body]);
+            $comment->forceFill(['case_id' => $case->id, 'user_id' => $actor->id])->save();
+            $this->log(AuditEvent::CASE_CLIENT_COMMENT, $case, ['comment_id' => $comment->id, 'length' => mb_strlen($body)], $actor);
+
+            return $comment;
         });
     }
 

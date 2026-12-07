@@ -11,15 +11,18 @@ use App\Http\Requests\CaseFilterRequest;
 use App\Http\Requests\Cases\AddCaseNoteRequest;
 use App\Http\Requests\Cases\AssignCaseRequest;
 use App\Http\Requests\Cases\ClientDataRequest;
+use App\Http\Requests\Cases\ClientSummaryRequest;
 use App\Http\Requests\Cases\ResolveCaseRequest;
 use App\Models\Alert;
 use App\Models\Client;
 use App\Models\IncidentCase;
 use App\Models\User;
 use App\Services\CaseService;
+use App\Services\ClientPortal;
 use App\Support\AuditEvent;
 use App\Support\CaseTargetProgress;
 use App\Support\CaseTimeline;
+use App\Support\PortalCase;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -122,6 +125,10 @@ class CaseController extends Controller
             'canAssign' => $canAssign,
             'assignees' => $canAssign ? CaseService::assignable($case->client_id)->orderBy('name')->get(['id', 'name']) : collect(),
             'severities' => AlertSeverity::cases(),
+            // What the client sees of this case (FR-14); null when the portal does not show it.
+            'defaultSummary' => ClientPortal::shows($case) ? PortalCase::defaultSummary($case) : null,
+            'canEditSummary' => $user->can('editClientSummary', $case),
+            'clientComments' => $case->clientComments()->with('user:id,name')->orderBy('id')->get(),
         ]);
     }
 
@@ -167,6 +174,16 @@ class CaseController extends Controller
         $this->cases->flagClientData($case, $involved, $request->user());
 
         return back()->with('status', 'Client data involved: '.($involved ? 'Yes. The IT Manager decides on client notification.' : 'No.'));
+    }
+
+    /** The client-facing wording (D-1), by the assignee or the IT Manager. */
+    public function clientSummary(ClientSummaryRequest $request, string $id): RedirectResponse
+    {
+        $case = $this->visibleCase($request, $id);
+        $this->authorize('editClientSummary', $case);
+        $this->cases->changeClientSummary($case, $request->validated()['client_summary'], $request->user());
+
+        return back()->with('status', "Client summary of {$case->reference()} saved.");
     }
 
     /** In Progress → Resolved with root cause, resolution summary and lessons learned. */

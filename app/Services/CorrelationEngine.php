@@ -55,18 +55,25 @@ class CorrelationEngine
             if ($alert->whitelist_entry_id !== null) {
                 return new CorrelationOutcome('suppressed');
             }
-            if ($alert->status !== 'new' || $alert->incident_id !== null) {
-                // Already grouped while another alert was processed, or triaged by an analyst.
+            // A batch is stored first and correlated after, so a broad rule may already have grouped this
+            // alert while an earlier one was processed. More specific rules still get their look at it:
+            // otherwise R1 could hide a brute force and its escalation to High (FR-5, decision D-1).
+            $linkedBy = $this->linkedBy($alert);
+            if ($alert->status !== 'new' && $linkedBy === null) {
                 return new CorrelationOutcome('skipped', $alert->correlation_rule, $alert->incident_id);
             }
 
             $rules = CorrelationRule::where('enabled', true)->get()->keyBy(fn (CorrelationRule $r) => $r->code->value);
 
             foreach (self::PRECEDENCE as $code) {
+                if ($linkedBy !== null && ! $this->precedes($code, $linkedBy)) {
+                    return new CorrelationOutcome('skipped', $linkedBy, $alert->incident_id);
+                }
+
                 $rule = $rules->get($code->value);
                 $match = $rule ? $this->matchRule($code, $alert, $rule) : null;
                 if ($match !== null) {
-                    return $this->group($alert, $code, $match['alerts'], $match['escalated']);
+                    return $this->group($alert, $code, $match['alerts'], $match['escalated'], $match['title'] ?? $this->title($code, $alert));
                 }
             }
 
@@ -89,7 +96,16 @@ class CorrelationEngine
         $this->incidents->lockGroup($alert->client_id);
     }
 
-    /** @return array{alerts: Collection<int, Alert>, escalated: bool}|null */
+    /** The rule that linked this alert to an incident that is still open; null for any other alert. */
+    private function linkedBy(Alert $alert): ?RuleCode
+    {
+        $open = $alert->status === 'linked'
+            && Incident::whereKey($alert->incident_id)->where('status', IncidentStatus::Open->value)->exists();
+
+        return $open && $alert->correlation_rule !== RuleCode::Auto ? $alert->correlation_rule : null;
+    }
+
+    /** @return array{alerts: Collection<int, Alert>, escalated: bool, title?: string}|null */
     private function matchRule(RuleCode $code, Alert $alert, CorrelationRule $rule): ?array
     {
         return match ($code) {
@@ -114,8 +130,8 @@ class CorrelationEngine
     }
 
     /**
-     * R2: threshold or more failed logins for the same username (or the same asset when the source
-     * gives no username) within the window. A successful login from an IP of that brute force joins
+     * R2: threshold or more failed logins on one account or one host within the window (wireframe 08).
+     * The host check catches an attacker who tries many usernames. A successful login from an IP of that brute force joins
      * it and raises the incident to at least escalate_to (FR-5).
      */
     private function matchBruteForce(Alert $alert, CorrelationRule $rule): ?array
@@ -127,14 +143,17 @@ class CorrelationEngine
             return null;
         }
 
-        $related = $this->nearest($this->related($alert, $rule->window_minutes)
-            ->where('event_type', AlertEventType::AuthFailure->value)
-            ->when($alert->username !== null,
-                fn (Builder $q) => $q->where('username', $alert->username),
-                fn (Builder $q) => $q->whereNull('username')->where('asset', $alert->asset)),
-            $alert);
+        foreach (array_filter(['username' => $alert->username, 'asset' => $alert->asset]) as $column => $target) {
+            $related = $this->nearest($this->related($alert, $rule->window_minutes)
+                ->where('event_type', AlertEventType::AuthFailure->value)->where($column, $target), $alert);
+            $match = $this->spanOrContinuation(RuleCode::R2, $alert, $related, $rule, fn (Alert $a) => $a->id);
 
-        return $this->spanOrContinuation(RuleCode::R2, $alert, $related, $rule, fn (Alert $a) => $a->id);
+            if ($match !== null) {
+                return $match + ['title' => "Brute force against {$target}"];
+            }
+        }
+
+        return null;
     }
 
     /** Threshold or more failures from the same IP in the window before this successful login. */
@@ -306,29 +325,31 @@ class CorrelationEngine
      *
      * @param  Collection<int, Alert>  $group
      */
-    private function group(Alert $alert, RuleCode $code, Collection $group, bool $escalated): CorrelationOutcome
+    private function group(Alert $alert, RuleCode $code, Collection $group, bool $escalated, string $title): CorrelationOutcome
     {
         $openIds = $this->openIncidentIds($group);
         $newOnes = $group->filter(fn (Alert $a) => $a->status === 'new')->unique('id')->values();
 
         if ($openIds === []) {
-            $incident = $this->incidents->open($code, $this->title($code, $alert), $alert->client_id, $newOnes);
+            $incident = $this->incidents->open($code, $title, $alert->client_id, $newOnes);
 
             return new CorrelationOutcome('linked', $code, $incident->id, created: true, escalated: $escalated);
         }
 
         // Several open incidents in the group: prefer one built by this rule, then the oldest.
-        $incidentId = array_search($code->value, $openIds, true) ?: array_key_first($openIds);
+        // An alert that is already linked stays in its own incident: only an analyst moves alerts.
+        $incidentId = $alert->incident_id ?? (array_search($code->value, $openIds, true) ?: array_key_first($openIds));
         $incident = Incident::findOrFail($incidentId);
 
         // A more specific rule takes over the incident (D-1), e.g. R1 grouped the first failures and R2 now sees the brute force.
         if ($incident->rule !== RuleCode::Auto && $this->precedes($code, $incident->rule)) {
-            $incident->forceFill(['rule' => $code, 'title' => mb_substr($this->title($code, $alert), 0, 200)])->save();
+            $incident->forceFill(['rule' => $code, 'title' => mb_substr($title, 0, 200)])->save();
             // The case carries the incident's title (Sprint 4); it follows this automatic retitle.
             IncidentCase::where('incident_id', $incident->id)->update(['title' => $incident->title]);
         }
 
-        $this->incidents->attach($incident, $newOnes, $code);
+        // The alert itself takes the more specific rule too (the escalation is read from it).
+        $this->incidents->attach($incident, $alert->status === 'new' ? $newOnes : $newOnes->push($alert), $code);
 
         return new CorrelationOutcome('linked', $code, $incident->id, escalated: $escalated);
     }

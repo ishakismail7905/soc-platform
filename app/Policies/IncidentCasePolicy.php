@@ -47,6 +47,12 @@ class IncidentCasePolicy
         return $this->has($user, Permission::CasesClose) && $this->visible($user, $case);
     }
 
+    /** The client-facing summary (D-1): the assignee or the IT Manager. */
+    public function editClientSummary(User $user, IncidentCase $case): bool
+    {
+        return $this->work($user, $case) || $this->close($user, $case);
+    }
+
     /** "May print their own case" (Table 3.2). */
     public function printOwn(User $user, IncidentCase $case): bool
     {

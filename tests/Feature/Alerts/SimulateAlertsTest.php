@@ -10,6 +10,7 @@ use App\Models\AlertSource;
 use App\Models\Client;
 use App\Models\CorrelationRule;
 use App\Models\Incident;
+use App\Support\CaseTimeline;
 use App\Support\DocumentationIp;
 use Tests\TestCase;
 
@@ -193,5 +194,17 @@ class SimulateAlertsTest extends TestCase
         $this->artisan('soc:simulate-alerts', ['scenario' => 'malware-server', '--source' => $this->source->id, '--count' => 2])->assertFailed();
 
         $this->assertSame(0, Alert::count());
+    }
+
+    public function test_brute_force_scenario_becomes_one_high_r2_incident(): void
+    {
+        $this->artisan('soc:simulate-alerts', ['scenario' => 'brute-force', '--source' => $this->source->id, '--count' => 8])->assertSuccessful();
+
+        $incident = Incident::sole();
+        $this->assertSame(['R2', 'high', 9], [$incident->rule->value, $incident->severity->value, $incident->alerts()->count()]);
+
+        // The case timeline says who raised the severity, with no empty brackets.
+        $text = CaseTimeline::for($incident->incidentCase)->pluck('text')->implode(' | ');
+        $this->assertStringNotContainsString('()', $text);
     }
 }

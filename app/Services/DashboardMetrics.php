@@ -104,7 +104,7 @@ class DashboardMetrics
     /** MTTA and MTTR in seconds (null when no case qualifies). @return array{mtta: ?float, mttr: ?float} */
     public function responseTimes(): array
     {
-        $row = $this->cases()->selectRaw($this->meanSql(), $this->meanBindings())->toBase()->first();
+        $row = $this->cases()->selectRaw(self::meanSql(), $this->meanBindings())->toBase()->first();
 
         return ['mtta' => self::seconds($row->mtta), 'mttr' => self::seconds($row->mttr)];
     }
@@ -133,7 +133,7 @@ class DashboardMetrics
             ->whereIn('cases.assigned_to', $analysts->modelKeys())
             ->select('cases.assigned_to')
             ->selectRaw("sum(cases.status = 'open') as open_n, sum(cases.status = 'in_progress') as progress_n")
-            ->selectRaw($this->meanSql(), $this->meanBindings())
+            ->selectRaw(self::meanSql(), $this->meanBindings())
             ->groupBy('cases.assigned_to')
             ->toBase()->get()->keyBy('assigned_to');
 
@@ -186,7 +186,7 @@ class DashboardMetrics
     /** @return list<array{label: string, count: int}> */
     public function topSourceIps(): array
     {
-        return $this->top($this->recentAlerts()->whereNotNull('alerts.source_ip'), 'alerts.source_ip');
+        return self::top($this->recentAlerts()->whereNotNull('alerts.source_ip'), 'alerts.source_ip');
     }
 
     /** @return list<array{label: string, count: int}> */
@@ -194,14 +194,14 @@ class DashboardMetrics
     {
         return array_map(
             fn (array $row) => ['label' => AlertEventType::tryFrom($row['label'])?->label() ?? $row['label']] + $row,
-            $this->top($this->recentAlerts(), 'alerts.event_type'),
+            self::top($this->recentAlerts(), 'alerts.event_type'),
         );
     }
 
     /** Internal platform alerts (no client) are left out: they belong to no client. @return list<array{label: string, count: int}> */
     public function topClients(): array
     {
-        $rows = $this->top($this->recentAlerts()->whereNotNull('alerts.client_id'), 'alerts.client_id');
+        $rows = self::top($this->recentAlerts()->whereNotNull('alerts.client_id'), 'alerts.client_id');
         $names = Client::whereKey(array_column($rows, 'label'))->pluck('name', 'id');
 
         return array_map(fn (array $row) => ['label' => (string) ($names[$row['label']] ?? '—')] + $row, $rows);
@@ -210,7 +210,7 @@ class DashboardMetrics
     /** @return list<array{label: string, count: int}> */
     public function topAssets(): array
     {
-        return $this->top($this->recentAlerts(), 'alerts.asset');
+        return self::top($this->recentAlerts(), 'alerts.asset');
     }
 
     /*
@@ -315,8 +315,8 @@ class DashboardMetrics
             : $query->whereRaw('0 = 1');
     }
 
-    /** @return list<array{label: string, count: int}> */
-    private function top(Builder $query, string $column): array
+    /** The most common values of a column, for the dashboards and the summary reports. @return list<array{label: string, count: int}> */
+    public static function top(Builder $query, string $column): array
     {
         return $query->selectRaw("{$column} as label, count(*) as n")
             ->groupBy('label')->orderByDesc('n')->orderBy('label')->limit(self::TOP)
@@ -325,12 +325,16 @@ class DashboardMetrics
             ->all();
     }
 
-    private function meanSql(): string
+    /**
+     * MTTA and MTTR (the definition at the top of this class) over the cases matching $within,
+     * which is fixed SQL, never input. Its bindings are needed twice. Shared with the reports.
+     */
+    public static function meanSql(string $within = 'cases.opened_at >= ?'): string
     {
         $start = 'coalesce(cases.timers_started_at, cases.opened_at)';
 
-        return "avg(case when cases.opened_at >= ? and cases.acknowledged_at is not null then timestampdiff(second, {$start}, cases.acknowledged_at) end) as mtta, "
-            ."avg(case when cases.opened_at >= ? and cases.resolved_at is not null then timestampdiff(second, {$start}, cases.resolved_at) end) as mttr";
+        return "avg(case when {$within} and cases.acknowledged_at is not null then timestampdiff(second, {$start}, cases.acknowledged_at) end) as mtta, "
+            ."avg(case when {$within} and cases.resolved_at is not null then timestampdiff(second, {$start}, cases.resolved_at) end) as mttr";
     }
 
     private function meanBindings(): array

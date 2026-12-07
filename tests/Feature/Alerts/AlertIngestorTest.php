@@ -166,4 +166,17 @@ class AlertIngestorTest extends TestCase
         $this->assertStringNotContainsString('SECRET-TITLE', $stored);
         $this->assertStringNotContainsString('urgent', $stored);
     }
+
+    public function test_numbers_with_extreme_exponents_are_refused_quickly(): void
+    {
+        // Guard for the Laravel advisory on numeric validation (patched in 13.45): a source must not
+        // be able to tie up the server with a port such as 1e100000000.
+        $start = microtime(true);
+        foreach (['1e1000', '1e1000000', '1e100000000', '-1e100000000'] as $port) {
+            [$data, $errors] = AlertPayload::check($this->item(['destination_port' => $port]));
+            $this->assertNull($data, $port);
+            $this->assertArrayHasKey('destination_port', $errors, $port);
+        }
+        $this->assertLessThan(1.0, microtime(true) - $start);
+    }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClientRequest;
 use App\Models\Client;
 use App\Services\ClientAdminService;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,12 +18,12 @@ class ClientController extends Controller
 
     public function index(): View
     {
-        return view('admin.clients.index', ['clients' => $this->allClients(), 'panel' => null]);
+        return $this->page(['panel' => null]);
     }
 
     public function create(): View
     {
-        return view('admin.clients.index', ['clients' => $this->allClients(), 'panel' => 'create']);
+        return $this->page(['panel' => 'create']);
     }
 
     public function store(ClientRequest $request): RedirectResponse
@@ -34,8 +35,7 @@ class ClientController extends Controller
 
     public function edit(Client $client): View
     {
-        return view('admin.clients.index', [
-            'clients' => $this->allClients(),
+        return $this->page([
             'panel' => 'edit',
             'editing' => $client,
             'members' => $client->users()->orderBy('name')->get(),
@@ -62,6 +62,14 @@ class ClientController extends Controller
         $this->clients->setActive($client, true, $request->user());
 
         return redirect()->route('admin.clients.edit', $client)->with('status', 'Client reactivated.');
+    }
+
+    private function page(array $data): View
+    {
+        return view('admin.clients.index', $data + [
+            'clients' => $this->allClients(),
+            'commentsEnabled' => Settings::get(Settings::PORTAL_COMMENTS),
+        ]);
     }
 
     private function allClients()

@@ -59,9 +59,13 @@
             @if ($canChangeSeverity)
                 <a href="#severity" class="btn btn-outline-dark btn-sm">Change severity</a>
             @endif
-            @if ($canClose && ! $finished)
-                <button type="button" class="btn btn-outline-secondary btn-sm" disabled aria-describedby="report-note">Generate incident report</button>
-                <span id="report-note" class="small text-body-secondary align-self-center">PDF incident report arrives in Sprint 5.</span>
+            @if (! $finished && auth()->user()->can('reports.export'))
+                <form method="POST" action="{{ route('reports.store') }}">
+                    @csrf
+                    <input type="hidden" name="type" value="incident">
+                    <input type="hidden" name="case" value="{{ $case->id }}">
+                    <button type="submit" class="btn btn-outline-dark btn-sm">Generate incident report</button>
+                </form>
             @endif
         </div>
 
@@ -190,6 +194,44 @@
                             <dt>Lessons learned</dt><dd class="text-pre-wrap">{{ $case->lessons_learned }}</dd>
                             <dt>Resolved</dt><dd class="mb-0">{{ $local($case->resolved_at)->format('d M Y H:i') }} MYT by {{ $case->resolvedBy?->name ?? '—' }}</dd>
                         </dl>
+                    </div>
+                </div>
+            @endif
+
+            @if ($defaultSummary !== null)
+                <div class="card border-0 shadow-sm mb-3" id="client-summary">
+                    <div class="card-body small">
+                        <h3 class="h6 fw-bold mb-2">Client summary (shown in the client portal)</h3>
+                        <p class="mb-2">{{ $case->client_summary ?? $defaultSummary }}@if ($case->client_summary === null) <span class="text-body-secondary">(default wording)</span>@endif</p>
+                        @if ($canEditSummary)
+                            <form method="POST" action="{{ route('cases.client-summary', $case->id) }}">
+                                @csrf
+                                <label for="client_summary_text" class="form-label fw-semibold">Change the wording</label>
+                                <div class="d-flex gap-2">
+                                    <input type="text" id="client_summary_text" name="client_summary" maxlength="300" aria-describedby="client-summary-help"
+                                           value="{{ old('client_summary', $case->client_summary) }}" placeholder="{{ $defaultSummary }}"
+                                           class="form-control form-control-sm @error('client_summary') is-invalid @enderror">
+                                    <button type="submit" class="btn btn-outline-dark btn-sm">Save</button>
+                                </div>
+                                <p id="client-summary-help" class="text-body-secondary mt-2 mb-0">The client reads this instead of the case title. Leave out IP addresses, host names, staff names and other clients. Empty brings the default back.</p>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            @if ($defaultSummary !== null || $clientComments->isNotEmpty())
+                <div class="card border-0 shadow-sm mb-3" id="client-comments">
+                    <div class="card-body small">
+                        <h3 class="h6 fw-bold mb-2">Client comments</h3>
+                        @forelse ($clientComments as $comment)
+                            <div class="border-bottom py-2">
+                                <div><span class="fw-semibold">{{ $local($comment->created_at)->format('d M H:i') }}</span> · {{ $comment->user?->name }}</div>
+                                <div class="text-pre-wrap text-break">{{ $comment->body }}</div>
+                            </div>
+                        @empty
+                            <p class="text-body-secondary mb-0">No comments from the client.</p>
+                        @endforelse
                     </div>
                 </div>
             @endif

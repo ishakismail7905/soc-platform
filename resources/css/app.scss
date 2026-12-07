@@ -88,3 +88,11 @@ $soc-sidebar-active: #2D3B50;
 // ---------- Dashboard (wireframe 03) ----------
 // Chart.js fills its box; the height lives here, not in a style attribute (CSP).
 .chart-box { position: relative; height: 260px; }
+
+// ---------- Reports (wireframe 16) ----------
+.report-preview { max-height: 34rem; overflow-y: auto; border: 1px dashed $gray-400; border-radius: .375rem; padding: 1rem; }
+
+// Selects in tables keep room for their longest option instead of cutting it off.
+.select-fit {
+    min-width: 9rem;
+}

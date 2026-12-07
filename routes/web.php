@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AlertSourceController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
+use App\Http\Controllers\Admin\PortalSettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AlertTriageController;
@@ -16,6 +17,8 @@ use App\Http\Controllers\CorrelationRuleController;
 use App\Http\Controllers\DashboardClientFilterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResponseTargetController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\WhitelistController;
@@ -37,6 +40,14 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
         // "Client: All" chip (D-6): narrows the dashboard to one visible client. All-client roles only (checked in the request).
         Route::post('/dashboard/client-filter', DashboardClientFilterController::class)
             ->middleware('can:dashboard.internal')->name('dashboard.client-filter');
+
+        // Client portal (wireframe 17, FR-14). The viewer's landing page is /dashboard (?case=id opens a case).
+        // Comments only work while the Super Admin has them switched on (checked in the request and the service).
+        Route::get('/portal/reports', [PortalController::class, 'reports'])->middleware('can:portal.monthly_report')->name('portal.reports');
+        Route::get('/portal/reports/{id}/download', [ReportController::class, 'download'])->middleware('can:portal.monthly_report')->name('portal.reports.download');
+        Route::post('/portal/cases/{id}/comments', [PortalController::class, 'comment'])
+            ->middleware(['can:portal.comment', 'throttle:portal-comment'])->name('portal.comments.store');
+        Route::put('/admin/settings/client-portal', PortalSettingsController::class)->middleware('can:settings.manage')->name('settings.portal');
 
         // FR-14 reference pattern: scoped lookup, same 403 for missing and foreign records.
         Route::get('/clients/{id}', [ClientController::class, 'show'])->name('clients.show');
@@ -117,6 +128,9 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
             Route::post('/cases/{id}/resolve', [CaseController::class, 'resolve'])->name('cases.resolve');
         });
 
+        // Client-facing summary (D-1): the assignee or a holder of cases.close, decided by the case policy.
+        Route::post('/cases/{id}/client-summary', [CaseController::class, 'clientSummary'])->middleware('can:cases.view')->name('cases.client-summary');
+
         // IT Manager review (wireframe 12), FR-7/FR-8: close, return, client notification and reopen need
         // cases.close; severity needs cases.change_severity. Each passes the case policy as well.
         Route::middleware('can:cases.close')->group(function () {
@@ -126,6 +140,14 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
             Route::post('/cases/{id}/reopen', [CaseReviewController::class, 'reopen'])->name('cases.reopen');
         });
         Route::post('/cases/{id}/severity', [CaseReviewController::class, 'changeSeverity'])->middleware('can:cases.change_severity')->name('cases.severity');
+
+        // Reports (wireframe 16, FR-16): IT Manager and Super Admin (reports.export). Viewers download their own
+        // client's monthly report through the portal route above; Report::downloadableBy decides for both.
+        Route::middleware('can:reports.export')->prefix('reports')->name('reports.')->controller(ReportController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:report-generate')->name('store');
+            Route::get('/{id}/download', 'download')->name('download');
+        });
 
         // Alert Sources & Ingestion (wireframe 09). Super Admin only: Table 3.2 sources.manage.
         // Keys can be rotated or revoked; sources are never deleted (their alerts stay linked).

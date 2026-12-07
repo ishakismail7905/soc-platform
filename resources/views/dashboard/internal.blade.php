@@ -103,7 +103,8 @@
         <div class="card border-0 shadow-sm h-100"><div class="card-body">
             <div class="d-flex align-items-baseline mb-2">
                 <h2 class="h6 fw-bold mb-0 me-auto">Cases near or past response target</h2>
-                <span class="small text-body-secondary">Critical &amp; High first</span>
+                <span class="small text-body-secondary me-2">Critical &amp; High first</span>
+                <a class="small" href="{{ route('cases.index', ['target' => 'attention', 'assigned' => 'all']) }}">View all</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle small mb-0">
