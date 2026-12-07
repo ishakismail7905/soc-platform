@@ -129,7 +129,10 @@ $sidebar: #2A2B2E;
   min-height: 100vh;
 }
 @include media-breakpoint-up(lg) {
-  .app-sidebar { width: 232px; flex-shrink: 0; background: $sidebar; }
+  // The column runs the full height of the page, so the menu inside it can stay in view while scrolling.
+  // Bootstrap makes an offcanvas transparent at this width with !important, hence the same here.
+  .app-sidebar { display: flex; width: 232px; flex-shrink: 0; background: $sidebar !important; }
+  .app-sidebar .offcanvas-body { flex: 1 1 auto; min-width: 0; align-items: flex-start; }
   .app-sidebar .sidebar-inner { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 }
 
