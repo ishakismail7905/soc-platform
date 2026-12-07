@@ -1,6 +1,6 @@
 {{-- Daily and weekly summary: internal, all clients. --}}
 <h3 class="card-title">Overview</h3>
-<table class="table table-sm small">
+<table aria-label="Overview" class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Alerts received</th><td>{{ $alerts }} (in {{ $incidents }} {{ $incidents === 1 ? 'incident' : 'incidents' }})</td></tr>
         <tr><th scope="row" class="fw-normal">Cases opened / resolved / closed</th><td>{{ $opened }} / {{ $resolved }} / {{ $closed }}</td></tr>
@@ -23,7 +23,7 @@
 @if ($clients === [])
     <p class="small">No activity.</p>
 @else
-    <table class="table table-sm small">
+    <table aria-label="By client" class="table table-sm small">
         <thead class="table-light"><tr><th scope="col">Client</th><th scope="col">Alerts</th><th scope="col">Cases opened</th><th scope="col">Cases resolved</th></tr></thead>
         <tbody>
             @foreach ($clients as $client)
@@ -36,7 +36,7 @@
 @foreach ($top as $heading => $rows)
     @continue($rows === [])
     <h3 class="card-title">Top {{ $heading }}</h3>
-    <table class="table table-sm small">
+    <table aria-label="Top {{ $heading }}" class="table table-sm small">
         <tbody>
             @foreach ($rows as $row)
                 <tr><td class="text-break">{{ $row['label'] }}</td><td>{{ $row['count'] }}</td></tr>
@@ -49,7 +49,7 @@
 @if ($cases->isEmpty())
     <p class="small">None.</p>
 @else
-    <table class="table table-sm small">
+    <table aria-label="Cases opened" class="table table-sm small">
         <thead class="table-light"><tr>
             <th scope="col">Case</th><th scope="col">Title</th><th scope="col">Client</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Assigned to</th><th scope="col">Opened</th>
         </tr></thead>

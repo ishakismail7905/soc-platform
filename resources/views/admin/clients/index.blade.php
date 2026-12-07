@@ -13,7 +13,7 @@
                     <a href="{{ route('admin.clients.create') }}" class="btn btn-dark btn-sm">+ Add client</a>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
+                    <table aria-label="Client records" class="table table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col">Client</th>

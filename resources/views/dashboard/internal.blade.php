@@ -9,6 +9,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+@include('layouts.partials.updated')
 @if ($filterClient)
     <p class="small text-body-secondary mb-2">Showing {{ $filterClient->name }} only. Choose "All clients" from the client chip at the top to see everything.</p>
 @endif
@@ -69,7 +70,7 @@
             <details class="small mt-2">
                 <summary>Numbers behind this chart</summary>
                 <div class="table-responsive">
-                    <table class="table table-sm small mb-0 mt-2">
+                    <table aria-label="Alert volume" class="table table-sm small mb-0 mt-2">
                         <thead><tr><th scope="col">{{ $range === '24h' ? 'Hour (MYT)' : 'Day' }}</th><th scope="col" class="num">Alerts received</th><th scope="col" class="num">Incidents after correlation</th></tr></thead>
                         <tbody>
                             @foreach ($volume['labels'] as $i => $label)
@@ -107,7 +108,7 @@
                 <a class="small" href="{{ route('cases.index', ['target' => 'attention', 'assigned' => 'all']) }}">View all</a>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm align-middle small mb-0">
+                <table aria-label="Cases near or past response target" class="table table-sm align-middle small mb-0">
                     <thead class="table-light"><tr>
                         <th scope="col">Case</th><th scope="col">Severity</th><th scope="col">Client</th>
                         <th scope="col">Analyst</th><th scope="col">Target</th><th scope="col">Status</th>
@@ -135,7 +136,7 @@
         <div class="card"><div class="card-body">
             <h2 class="card-title mb-2">Analyst workload</h2>
             <div class="table-responsive">
-                <table class="table table-sm align-middle small mb-0">
+                <table aria-label="Analyst workload" class="table table-sm align-middle small mb-0">
                     <thead class="table-light"><tr>
                         <th scope="col">Analyst</th><th scope="col" class="num">Open</th><th scope="col" class="num">In progress</th>
                         <th scope="col" class="num"><abbr title="Mean time to acknowledge, cases opened in the last 7 days">MTTA</abbr></th>

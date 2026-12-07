@@ -90,13 +90,43 @@ h1, h2, h3 { text-wrap: balance; }
 summary { cursor: pointer; }
 
 :focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+// Bootstrap swaps the outline for a pale glow on its own controls. One solid ring everywhere instead (WCAG 2.4.7, 1.4.11).
+.btn, .nav-link, .page-link, .dropdown-item, .btn-close, .form-check-input {
+  &:focus-visible { outline: 2px solid $accent; outline-offset: 2px; box-shadow: none; }
+}
+.form-control, .form-select {
+  &:focus { outline: 2px solid $accent; outline-offset: 0; box-shadow: none; }
+}
+main:focus { outline: 0; } // the skip link's target, not a control
+
+// ---------- Skip link ----------
+.skip-link {
+  position: fixed; left: .5rem; top: .5rem; z-index: 1100; transform: translateY(-200%);
+  padding: .5rem 1rem; border-radius: .375rem; background: #fff; color: $ink; font-weight: 600;
+  &:focus { transform: none; }
+}
+
+// ---------- Errors beside their field ----------
+.mb-2 + .invalid-feedback, .mb-3 + .invalid-feedback { margin-top: 0; margin-bottom: .75rem; }
+.field-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.field-row > .form-control, .field-row > .form-select { flex: 1 1 8rem; width: auto; min-width: 0; }
 // Phones zoom the page when a field's text is under 16px.
 @media (pointer: coarse) {
   .form-control, .form-select, .form-control-sm, .form-select-sm { font-size: 1rem; }
+  // Room for a finger: 44px for buttons, fields and menu items, at least 24px for links in rows (WCAG 2.5.8).
+  .btn:not(.p-0), .form-control, .form-select, .chip, .app-sidebar .nav-link, .nav-tabs .nav-link, .page-link, .dropdown-item,
+  .table .btn-sm, .table .form-control-sm, .table .form-select-sm { min-height: 44px; }
+  .btn:not(.p-0), .page-link { display: inline-flex; align-items: center; justify-content: center; }
+  .app-sidebar .nav-link, .nav-tabs .nav-link { display: flex; align-items: center; }
+  .btn.p-0, .table td a:not(.btn), .rank-list a, .escalation a, .updated a, .card-body > a:not(.btn), dd a, summary { min-height: 28px; padding-block: .25rem !important; }
+  .table td a:not(.btn), .rank-list a, .escalation a, .updated a, .card-body > a:not(.btn), dd a { display: inline-block; }
+  .form-check-input { width: 24px; height: 24px; margin-top: 0; }
+  .form-check { padding-left: 2rem; min-height: 28px; .form-check-input { margin-left: -2rem; } }
 }
 
 // ---------- Buttons ----------
 .btn-sm { white-space: nowrap; }
+@include media-breakpoint-down(sm) { .btn-sm:not(.table .btn-sm) { white-space: normal; } }
 .btn { transition: background-color .14s $ease, border-color .14s $ease, color .14s $ease; }
 // Outlined buttons stay white and step to grey, so a filled button is always the main action.
 @mixin quiet-button($color, $edge) {
@@ -162,7 +192,7 @@ $sidebar: #2A2B2E;
   transition: background-color .14s $ease;
 }
 .app-sidebar .nav-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
-.app-sidebar .nav-link:focus-visible { outline-color: #fff; outline-offset: -2px; box-shadow: none; color: #fff; }
+.app-sidebar :focus-visible { outline: 2px solid #fff; outline-offset: -2px; color: #fff; }
 .app-sidebar .nav-link.active { background: #505257; color: #fff; font-weight: 600; }
 .app-sidebar .nav-link.disabled { color: rgba(255, 255, 255, .4); }
 .sidebar-footer {
@@ -192,6 +222,7 @@ button.chip:hover { background: $fill; }
 .auth-container { max-width: 420px; }
 .auth-container .card-body { padding: 2rem; }
 .auth-container .btn:not(.btn-sm), .auth-container .form-control { min-height: 40px; }
+@media (pointer: coarse) { .auth-container .btn:not(.btn-sm), .auth-container .form-control { min-height: 44px; } }
 .auth-container .brand-mark { background: $sidebar; }
 @include media-breakpoint-down(sm) { .auth-container .card-body { padding: 1.5rem; } }
 
@@ -305,6 +336,18 @@ $near-percent: 75%;
 .escalation-title { font-weight: 600; }
 .escalation-ceo { color: $critical; font-weight: 600; white-space: nowrap; }
 .note-box { border: 1px solid $control-line; border-radius: .375rem; background: #fff; padding: .625rem .75rem; font-size: .8125rem; }
+
+.updated { font-size: .8125rem; line-height: 1.25rem; color: $ink-2; margin-bottom: .5rem; text-align: right; }
+
+// ---------- Idle sign-out ----------
+.idle-warning {
+  width: min(26rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid $line; border-radius: .5rem; color: $ink;
+  &::backdrop { background: rgba(32, 33, 36, .5); }
+}
+.idle-ended {
+  position: fixed; inset: auto 0 0; z-index: 1090; padding: .75rem 1rem; text-align: center;
+  background: #fff; border-top: 2px solid $critical;
+}
 
 // ---------- Timelines and the processing trace (wireframes 06, 11, 17) ----------
 .timeline { list-style: none; margin: 0; padding: 0; font-size: .8125rem; line-height: 1.25rem; }

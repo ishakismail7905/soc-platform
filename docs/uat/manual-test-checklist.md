@@ -89,3 +89,12 @@ Send me the results, including anything that looked odd but passed. I then write
 | TC-72 | NFR-10 | `docker/staging.sh artisan soc:backup`, then `docker/staging.sh artisan soc:restore <name>` | "Restore check passed"; `BACKUP_CREATED` and `BACKUP_RESTORED` in the Activity Log |
 | TC-73 | All of Sprint 6 | `docker/staging-check.sh` | Every line says PASS |
 | TC-74 | NFR-5 | Sign in, open the dashboard, a case and System Settings in Firefox, Chromium and Microsoft Edge | Same result in each; no console errors |
+
+## After the interface review (8 December 2026)
+
+| ID | Requirement | Steps | Expected |
+|---|---|---|---|
+| TC-75 | FR-11 idle logout | As Aiman, type half a note on a case and touch nothing for 13 minutes. Press "Stay signed in". Then wait again and do not press it | "Are you still there?" appears about 2 minutes before the end; after pressing, the note is still there and can be saved. The second time you are signed out after 15 minutes, a bar says so, and the text can still be copied |
+| TC-76 | FR-13 | Super Admin → Users & Roles → edit an account: open Reset 2FA, Force reset at next login and Deactivate now. Press Confirm without ticking, then with the box ticked (use an account you can set up again) | Nothing happens without the tick; with it, the action runs and is in the Activity Log |
+| TC-77 | FR-9 | IT Manager → Incident Cases | The case whose target is due soonest, or overdue longest, is at the top; Resolved cases come last |
+| TC-78 | NFR-5 keyboard | On any page press Tab once, then Enter; keep pressing Tab through the menu and a form | "Skip to content" appears and jumps past the menu; a clear outline always shows where you are |

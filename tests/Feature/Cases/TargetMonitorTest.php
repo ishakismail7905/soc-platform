@@ -141,8 +141,8 @@ class TargetMonitorTest extends TestCase
 
         $this->actingAs($this->nadia)->get(route('dashboard'))->assertOk()
             ->assertSee('Escalated to you:')
-            ->assertSeeText($breached->reference().' (High) acknowledgment target breached')
-            ->assertSeeText($near->reference().' (High) 75% of acknowledgment target used')
+            ->assertSeeText($breached->reference().' (High) acknowledgement target breached')
+            ->assertSeeText($near->reference().' (High) 75% of acknowledgement target used')
             ->assertSee(route('cases.show', $breached->id))
             ->assertDontSee('more</', false);
 
@@ -181,7 +181,7 @@ class TargetMonitorTest extends TestCase
 
         $this->assertTrue(ActivityLog::where('event', AuditEvent::TARGET_BREACH)->where('subject_id', $critical->id)->sole()->properties['escalate_to_ceo']);
         $this->get(route('dashboard'))->assertOk()
-            ->assertSeeText($critical->reference().' (Critical) acknowledgment target breached')
+            ->assertSeeText($critical->reference().' (Critical) acknowledgement target breached')
             ->assertSee('Escalate to CEO')
             ->assertSee('Critical escalations are also flagged to the CEO.');
     }

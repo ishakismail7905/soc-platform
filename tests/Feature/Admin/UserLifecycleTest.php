@@ -77,7 +77,7 @@ class UserLifecycleTest extends TestCase
         $user = User::factory()->withRole(Role::SocAnalyst)->create();
         $this->sessionFor($user, 'live-session');
 
-        $this->post(route('admin.users.deactivate', $user))->assertRedirect();
+        $this->post(route('admin.users.deactivate', $user), ['confirm' => 'yes'])->assertRedirect();
         $this->assertFalse($user->fresh()->is_active);
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
         $this->assertDatabaseHas('activity_logs', ['event' => AuditEvent::USER_DEACTIVATED, 'subject_id' => $user->id]);
@@ -92,7 +92,7 @@ class UserLifecycleTest extends TestCase
         $me = $this->actingAsRole(Role::SuperAdmin);
         User::factory()->withRole(Role::SuperAdmin)->create(); // another admin exists, still refused
 
-        $this->post(route('admin.users.deactivate', $me))->assertSessionHas('error');
+        $this->post(route('admin.users.deactivate', $me), ['confirm' => 'yes'])->assertSessionHas('error');
         $this->put(route('admin.users.update', $me), ['name' => $me->name, 'email' => $me->email, 'role' => 'it_manager'])
             ->assertSessionHas('error');
 
@@ -131,7 +131,7 @@ class UserLifecycleTest extends TestCase
         $user = User::factory()->withRole(Role::SocAnalyst)->create();
         $this->sessionFor($user, 'old-session');
 
-        $this->post(route('admin.users.reset-password', $user))->assertSessionHas('temporary_password');
+        $this->post(route('admin.users.reset-password', $user), ['confirm' => 'yes'])->assertSessionHas('temporary_password');
 
         $user->refresh();
         $this->assertTrue($user->must_change_password);
@@ -146,7 +146,7 @@ class UserLifecycleTest extends TestCase
         $user = User::factory()->withRole(Role::SocAnalyst)->twoFactorConfirmed()->create();
         $this->sessionFor($user, 'phone-lost');
 
-        $this->post(route('admin.users.reset-two-factor', $user))->assertRedirect();
+        $this->post(route('admin.users.reset-two-factor', $user), ['confirm' => 'yes'])->assertRedirect();
 
         $user->refresh();
         $this->assertNull($user->two_factor_secret);

@@ -14,7 +14,7 @@
             <label for="q" class="form-label small fw-semibold">Search</label>
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm" maxlength="100" placeholder="Search case ID, title…">
         </div>
-        <div class="col-6 col-lg">
+        <div class="col-12 col-sm-6 col-lg-auto">
             <label for="status" class="form-label small fw-semibold">Status</label>
             <select id="status" name="status" class="form-select form-select-sm">
                 @foreach ($statuses as $value => $label)
@@ -76,11 +76,11 @@
 <div class="card">
     <div class="card-body">
         <div class="d-flex small text-body-secondary mb-2">
-            <span class="me-auto">{{ $cases->total() }} {{ $cases->total() === 1 ? 'case' : 'cases' }}</span>
+            <span class="me-auto">{{ $cases->total() }} {{ $cases->total() === 1 ? 'case' : 'cases' }}, most urgent target first</span>
             <span>page {{ $cases->currentPage() }} of {{ max(1, $cases->lastPage()) }}</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-2">
+            <table aria-label="{{ $heading }}" class="table table-sm align-middle mb-2">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Case</th>

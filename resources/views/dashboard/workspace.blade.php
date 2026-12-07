@@ -6,6 +6,7 @@
 @section('title', 'My Workspace')
 
 @section('content')
+@include('layouts.partials.updated')
 @if ($errors->any())
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
@@ -19,7 +20,7 @@
     </div>
     <div class="col">
         <div class="card h-100"><div class="card-body">
-            <div class="stat-label">Waiting for my acknowledgment</div>
+            <div class="stat-label">Waiting for my acknowledgement</div>
             <div class="stat-figure">{{ $counts['waiting'] }}</div>
             @if ($firstWaiting)
                 <div class="stat-note">{{ ucfirst($firstWaiting->severity->value) }} · {{ \App\Support\CaseTargetCell::for($firstWaiting, $now)->label }}</div>
@@ -47,7 +48,7 @@
         <span class="small text-body-secondary">Sorted by response target, the most urgent first</span>
     </div>
     <div class="table-responsive">
-        <table class="table table-sm align-middle small mb-0">
+        <table aria-label="My assigned cases" class="table table-sm align-middle small mb-0">
             <thead class="table-light"><tr>
                 <th scope="col">Case</th><th scope="col">Title</th><th scope="col">Severity</th><th scope="col">Client</th>
                 <th scope="col">Target</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th>
@@ -86,7 +87,7 @@
         <a href="{{ route('alerts.index') }}" class="btn btn-outline-dark btn-sm">Open alert queue</a>
     </div>
     <div class="table-responsive">
-        <table class="table table-sm align-middle small mb-0">
+        <table aria-label="Triage queue" class="table table-sm align-middle small mb-0">
             <thead class="table-light"><tr>
                 <th scope="col">Alert</th><th scope="col">Received (MYT)</th><th scope="col">Source</th><th scope="col">Event</th>
                 <th scope="col">Severity</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th>

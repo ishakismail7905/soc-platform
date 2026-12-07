@@ -36,7 +36,7 @@
             @csrf
             @method('PUT')
             <div class="table-responsive">
-                <table class="table table-sm align-middle">
+                <table aria-label="Data retention" class="table table-sm align-middle">
                     <thead class="table-light">
                         <tr>
                             <th scope="col">Data</th>
@@ -71,7 +71,8 @@
                 <label for="retention-reason" class="visually-hidden">Reason for changing the retention</label>
                 <input id="retention-reason" name="reason" value="{{ old('alerts_online_days') !== null ? old('reason') : '' }}" maxlength="500" required
                        class="form-control form-control-sm w-auto flex-grow-1 @error('reason') is-invalid @enderror"
-                       placeholder="Reason for the change (required, audited)">
+                       placeholder="Reason for the change (required, audited)" @if ($errors->has('reason')) aria-describedby="retention-reason-error" @endif>
+                <x-field-error name="reason" id="retention-reason" />
                 <button type="submit" class="btn btn-dark btn-sm">Save retention</button>
             </div>
         </form>
@@ -118,7 +119,8 @@
                     <input type="hidden" name="comments_enabled" value="{{ $commentsEnabled ? '0' : '1' }}">
                     <label for="portal-reason" class="visually-hidden">Reason for turning comments {{ $commentsEnabled ? 'off' : 'on' }}</label>
                     <input id="portal-reason" name="reason" maxlength="500" required placeholder="Reason (required, audited)"
-                           class="form-control form-control-sm w-auto flex-grow-1 {{ $errors->portal->has('reason') ? 'is-invalid' : '' }}">
+                           class="form-control form-control-sm w-auto flex-grow-1 {{ $errors->portal->has('reason') ? 'is-invalid' : '' }}" @if ($errors->portal->has('reason')) aria-describedby="portal-reason-error" @endif>
+                    <x-field-error name="reason" id="portal-reason" bag="portal" />
                     <button type="submit" class="btn btn-outline-dark btn-sm">Turn comments {{ $commentsEnabled ? 'off' : 'on' }}</button>
                 </form>
             </div>

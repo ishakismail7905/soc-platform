@@ -16,16 +16,18 @@
             @csrf
             <div class="mb-3">
                 <label for="upload_client_id" class="form-label small fw-semibold">Client</label>
-                <select id="upload_client_id" name="client_id" class="form-select" required>
+                <select id="upload_client_id" name="client_id" class="form-select @error('client_id') is-invalid @enderror" required @if ($errors->has('client_id')) aria-describedby="upload_client_id-error" @endif>
                     <option value="">Choose a client</option>
                     @foreach ($clients as $c)
                         <option value="{{ $c->id }}" @selected((string) old('client_id') === (string) $c->id)>{{ $c->name }} ({{ $c->code }})</option>
                     @endforeach
                 </select>
+                <x-field-error name="client_id" id="upload_client_id" />
             </div>
             <div class="mb-3">
                 <label for="upload_file" class="form-label small fw-semibold">File</label>
-                <input id="upload_file" name="file" type="file" class="form-control" accept=".csv,.json" required aria-describedby="upload-help">
+                <input id="upload_file" name="file" type="file" class="form-control @error('file') is-invalid @enderror" accept=".csv,.json" required aria-describedby="upload-help{{ $errors->has('file') ? ' upload_file-error' : '' }}">
+                <x-field-error name="file" id="upload_file" />
                 <div id="upload-help" class="form-text">.csv or .json, up to 1,000 alerts and 2 MB. Same validation as the API.</div>
             </div>
             <div class="d-flex gap-2">

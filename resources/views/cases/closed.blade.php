@@ -66,7 +66,7 @@
             <span class="small text-body-secondary">{{ $cases->count() }} of {{ $cases->total() }}</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0 small">
+            <table aria-label="Closed cases" class="table table-sm align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Case</th>
@@ -149,7 +149,7 @@
                         @endcan
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle small mb-2">
+                        <table aria-label="Case audit trail" class="table table-sm align-middle small mb-2">
                             <thead class="table-light">
                                 <tr>
                                     <th scope="col">Time (MYT)</th>

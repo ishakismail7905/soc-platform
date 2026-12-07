@@ -16,6 +16,7 @@ use App\Http\Controllers\ClosedCaseController;
 use App\Http\Controllers\CorrelationRuleController;
 use App\Http\Controllers\DashboardClientFilterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExtendSessionController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ReportController;
@@ -37,6 +38,8 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
 
     Route::middleware('security.setup')->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        // "Stay signed in" on the idle warning. Pressed by the user, never called on a timer.
+        Route::post('/session/extend', ExtendSessionController::class)->name('session.extend');
         // "Client: All" chip (D-6): narrows the dashboard to one visible client. All-client roles only (checked in the request).
         Route::post('/dashboard/client-filter', DashboardClientFilterController::class)
             ->middleware('can:dashboard.internal')->name('dashboard.client-filter');

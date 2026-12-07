@@ -35,7 +35,7 @@
 <div class="card mb-3"><div class="card-body">
     <h2 class="card-title mb-3">Incidents affecting {{ $clientName }}</h2>
     <div class="table-responsive">
-        <table class="table table-sm align-middle small mb-0">
+        <table aria-label="Incidents affecting {{ $clientName }}" class="table table-sm align-middle small mb-0">
             <thead class="table-light"><tr>
                 <th scope="col">Reference</th><th scope="col">Summary</th><th scope="col">Severity</th>
                 <th scope="col">Status</th><th scope="col">Opened</th><th scope="col">Last update</th>
@@ -96,7 +96,8 @@
                         @csrf
                         <label for="body" class="form-label fw-semibold">Add a comment</label>
                         <textarea id="body" name="body" rows="3" maxlength="2000" required placeholder="Write a comment to Ardia Nexus…"
-                                  class="form-control form-control-sm mb-2 @error('body') is-invalid @enderror">{{ old('body') }}</textarea>
+                                  class="form-control form-control-sm mb-2 @error('body') is-invalid @enderror" @if ($errors->has('body')) aria-describedby="body-error" @endif>{{ old('body') }}</textarea>
+                        <x-field-error name="body" />
                         <button type="submit" class="btn btn-dark btn-sm">Send comment</button>
                         <span class="text-body-secondary ms-2">Comments cannot be edited or deleted.</span>
                     </form>

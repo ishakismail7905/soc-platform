@@ -60,6 +60,8 @@ class UserController extends Controller
 
     public function deactivate(Request $request, User $user): RedirectResponse
     {
+        $this->requireConfirmation($request, 'Tick the box to confirm: they are signed out now and cannot sign in again.');
+
         return $this->run(fn () => $this->users->deactivate($user, $request->user()), $user, 'Account deactivated. Their sessions were ended.');
     }
 
@@ -75,6 +77,8 @@ class UserController extends Controller
 
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
+        $this->requireConfirmation($request, 'Tick the box to confirm: their password stops working now.');
+
         try {
             $temporary = $this->users->resetPassword($user, $request->user());
         } catch (UserAdminException $e) {
@@ -89,12 +93,20 @@ class UserController extends Controller
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
     {
+        $this->requireConfirmation($request, 'Tick the box to confirm: they must set up 2FA again.');
+
         return $this->run(fn () => $this->users->resetTwoFactor($user, $request->user()), $user, '2FA reset. They must enrol again at next sign-in.');
     }
 
     public function permissions(): View
     {
         return view('admin.users.permissions', ['roles' => Role::cases(), 'permissions' => Permission::cases()]);
+    }
+
+    /** The checkbox is required in the browser too; this is the check that counts. */
+    private function requireConfirmation(Request $request, string $message): void
+    {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => $message]);
     }
 
     /** Run an admin action; a rule violation becomes a red message instead of an error page. */

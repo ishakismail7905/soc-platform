@@ -1,5 +1,5 @@
 <div class="table-responsive">
-    <table class="table table-sm align-middle mb-2">
+    <table aria-label="Whitelist entries" class="table table-sm align-middle mb-2">
         <thead class="table-light">
             <tr>
                 <th scope="col">IP / CIDR</th>

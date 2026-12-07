@@ -96,7 +96,8 @@
                             </div>
                             <label for="reason" class="form-label small fw-semibold">Reason (required for false positive)</label>
                             <input id="reason" name="reason" value="{{ old('reason') }}" class="form-control form-control-sm @error('reason') is-invalid @enderror"
-                                   required minlength="5" maxlength="500" placeholder="e.g. approved penetration test from this IP">
+                                   required minlength="5" maxlength="500" placeholder="e.g. approved penetration test from this IP" @if ($errors->has('reason')) aria-describedby="reason-error" @endif>
+                            <x-field-error name="reason" />
                         </form>
                     @elseif ($alert->status === 'suppressed')
                         <p class="small mb-0">Suppressed by the whitelist at ingestion. No triage is needed; remove the whitelist entry to stop suppressing this IP.</p>

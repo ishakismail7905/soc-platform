@@ -18,25 +18,28 @@
             @method('PUT')
             <div class="mb-3">
                 <label for="name" class="form-label small fw-semibold">Full name</label>
-                <input id="name" name="name" value="{{ old('name', $editing->name) }}" class="form-control" maxlength="100" required>
+                <input id="name" name="name" value="{{ old('name', $editing->name) }}" class="form-control @error('name') is-invalid @enderror" maxlength="100" required @if ($errors->has('name')) aria-describedby="name-error" @endif>
+                <x-field-error name="name" />
             </div>
             <div class="mb-3">
                 <label for="email" class="form-label small fw-semibold">Email (individual account)</label>
-                <input id="email" name="email" type="email" value="{{ old('email', $editing->email) }}" class="form-control" required>
+                <input id="email" name="email" type="email" value="{{ old('email', $editing->email) }}" class="form-control @error('email') is-invalid @enderror" required @if ($errors->has('email')) aria-describedby="email-error" @endif>
+                <x-field-error name="email" />
             </div>
             <div class="mb-3">
                 <label for="role" class="form-label small fw-semibold">Role</label>
-                <select id="role" name="role" class="form-select" required>
+                <select id="role" name="role" class="form-select @error('role') is-invalid @enderror" required @if ($errors->has('role')) aria-describedby="role-error" @endif>
                     @foreach (\App\Enums\Role::cases() as $role)
                         <option value="{{ $role->value }}" @selected(old('role', $editing->role?->value) === $role->value)>{{ $role->label() }}</option>
                     @endforeach
                 </select>
+                <x-field-error name="role" />
             </div>
-            <fieldset class="mb-3" aria-describedby="edit-client-help">
+            <fieldset class="mb-3" aria-describedby="edit-client-help{{ $errors->hasAny(['client_ids', 'client_ids.*']) ? ' edit-clients-error' : '' }}">
                 <legend class="form-label small fw-semibold mb-1">Assigned clients</legend>
                 @forelse ($clients as $client)
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="client_ids[]" value="{{ $client->id }}"
+                        <input class="form-check-input @error('client_ids') is-invalid @enderror" type="checkbox" name="client_ids[]" value="{{ $client->id }}"
                                id="edit-client-{{ $client->id }}"
                                @checked(in_array($client->id, old('client_ids', $editing->clients->pluck('id')->all())))>
                         <label class="form-check-label" for="edit-client-{{ $client->id }}">{{ $client->name }}</label>
@@ -44,6 +47,7 @@
                 @empty
                     <p class="small text-body-secondary mb-0">No active clients yet.</p>
                 @endforelse
+                <x-field-error name="client_ids" id="edit-clients" />
                 <div id="edit-client-help" class="form-text">
                     SOC Analyst: one or more. Client Viewer: exactly one. Super Admin, IT Manager and Auditor: none.
                 </div>
@@ -58,10 +62,7 @@
                 <dd class="mb-0 d-flex gap-2 align-items-center">
                     {{ $editing->two_factor_confirmed_at ? 'Enrolled' : 'Not set up' }}
                     @if ($editing->two_factor_confirmed_at && ! $isSelf)
-                        <form method="POST" action="{{ route('admin.users.reset-two-factor', $editing) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="btn btn-link btn-sm p-0">Reset 2FA</button>
-                        </form>
+                        @include('admin.users.partials.confirm-action', ['action' => 'reset-two-factor', 'label' => 'Reset 2FA', 'class' => 'btn btn-link btn-sm p-0', 'effect' => 'They must set up 2FA again', 'submit' => 'Confirm'])
                     @endif
                 </dd>
             </div>
@@ -71,10 +72,7 @@
                     @if ($isSelf)
                         <a href="{{ route('security.edit') }}">Change in Account security</a>
                     @else
-                        <form method="POST" action="{{ route('admin.users.reset-password', $editing) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="btn btn-link btn-sm p-0">Force reset at next login</button>
-                        </form>
+                        @include('admin.users.partials.confirm-action', ['action' => 'reset-password', 'label' => 'Force reset at next login', 'class' => 'btn btn-link btn-sm p-0', 'effect' => 'Their password stops working now', 'submit' => 'Confirm'])
                     @endif
                 </dd>
             </div>
@@ -99,10 +97,7 @@
         <div class="d-flex gap-2 mt-3">
             @unless ($isSelf)
                 @if ($editing->is_active)
-                    <form method="POST" action="{{ route('admin.users.deactivate', $editing) }}" class="m-0">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate now</button>
-                    </form>
+                    @include('admin.users.partials.confirm-action', ['action' => 'deactivate', 'label' => 'Deactivate now', 'class' => 'btn btn-outline-danger btn-sm', 'effect' => 'They are signed out now and cannot sign in', 'submit' => 'Confirm'])
                 @else
                     <form method="POST" action="{{ route('admin.users.reactivate', $editing) }}" class="m-0">
                         @csrf

@@ -13,7 +13,7 @@
             Generated from the permission matrix the server enforces, so this table always matches what each role can do.
         </p>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table aria-label="Role permissions" class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Permission</th>

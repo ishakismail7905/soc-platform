@@ -1,6 +1,6 @@
 <div class="card mt-3">
     <div class="card-body">
-        <div class="d-flex align-items-center mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <h2 class="card-title mb-0 me-auto">Ingestion error log</h2>
             <form method="GET" action="{{ route('sources.index') }}" class="d-flex align-items-center gap-2">
                 <label for="period" class="small text-body-secondary">Filter</label>
@@ -13,7 +13,7 @@
             </form>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table aria-label="Ingestion error log" class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Time (MYT)</th>

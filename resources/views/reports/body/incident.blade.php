@@ -1,7 +1,7 @@
 {{-- Incident report: one case with its full timeline, for staff. --}}
 @php($local = fn ($t) => $t?->copy()->setTimezone(config('app.timezone'))->format('d M Y H:i'))
 <h3 class="card-title text-break">{{ $case->reference() }} · {{ $case->title }}</h3>
-<table class="table table-sm small">
+<table aria-label="Case summary" class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Client</th><td class="text-break">{{ $case->client?->name ?? 'Internal (SOC Platform)' }}</td></tr>
         <tr><th scope="row" class="fw-normal">Severity / status</th><td>{{ $case->severity->label() }} / {{ $case->status->label() }}</td></tr>
@@ -14,11 +14,11 @@
 </table>
 
 <h3 class="card-title">Response targets</h3>
-<table class="table table-sm small">
+<table aria-label="Response targets" class="table table-sm small">
     <thead class="table-light"><tr><th scope="col">Target</th><th scope="col">Due</th><th scope="col">Done</th><th scope="col">Result</th></tr></thead>
     <tbody>
-        <tr><td>Acknowledge</td><td>{{ $local($case->ack_due_at) ?? '—' }}</td><td>{{ $local($case->acknowledged_at) ?? 'Not yet' }}</td><td>{{ $case->ack_flag?->label() ?? '—' }}</td></tr>
-        <tr><td>Resolve</td><td>{{ $local($case->resolve_due_at) ?? '—' }}</td><td>{{ $local($case->resolved_at) ?? 'Not yet' }}</td><td>{{ $case->resolve_flag?->label() ?? '—' }}</td></tr>
+        <tr><td>Acknowledge</td><td>{{ $local($case->ack_due_at) ?? '—' }}</td><td>{{ $local($case->acknowledged_at) ?? 'Not yet' }}</td><td>{{ $case->liveAckFlag()?->label() ?? '—' }}</td></tr>
+        <tr><td>Resolve</td><td>{{ $local($case->resolve_due_at) ?? '—' }}</td><td>{{ $local($case->resolved_at) ?? 'Not yet' }}</td><td>{{ $case->liveResolveFlag()?->label() ?? '—' }}</td></tr>
     </tbody>
 </table>
 
@@ -26,7 +26,7 @@
 @if ($alerts->isEmpty())
     <p class="small">No alerts are linked to this case.</p>
 @else
-    <table class="table table-sm small">
+    <table aria-label="Linked alerts" class="table table-sm small">
         <thead class="table-light"><tr><th scope="col">Alert</th><th scope="col">Detected</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">Source IP</th><th scope="col">Severity</th></tr></thead>
         <tbody>
             @foreach ($alerts as $alert)
@@ -43,7 +43,7 @@
 @endif
 
 <h3 class="card-title">Timeline (oldest first)</h3>
-<table class="table table-sm small">
+<table aria-label="Timeline" class="table table-sm small">
     <thead class="table-light"><tr><th scope="col">Time</th><th scope="col">What happened</th><th scope="col">Who</th></tr></thead>
     <tbody>
         @foreach ($timeline as $entry)
@@ -54,7 +54,7 @@
 
 @if ($evidence->isNotEmpty())
     <h3 class="card-title">Evidence</h3>
-    <table class="table table-sm small">
+    <table aria-label="Evidence" class="table table-sm small">
         <thead class="table-light"><tr><th scope="col">File</th><th scope="col">SHA-256</th><th scope="col">Added</th></tr></thead>
         <tbody>
             @foreach ($evidence as $file)

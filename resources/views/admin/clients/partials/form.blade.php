@@ -19,12 +19,14 @@
             @endif
             <div class="mb-3">
                 <label for="name" class="form-label small fw-semibold">Client name</label>
-                <input id="name" name="name" value="{{ old('name', $editing?->name) }}" class="form-control" maxlength="150" required>
+                <input id="name" name="name" value="{{ old('name', $editing?->name) }}" class="form-control @error('name') is-invalid @enderror" maxlength="150" required @if ($errors->has('name')) aria-describedby="name-error" @endif>
+                <x-field-error name="name" />
             </div>
             <div class="mb-3">
                 <label for="code" class="form-label small fw-semibold">Code (letters and numbers, unique)</label>
-                <input id="code" name="code" value="{{ old('code', $editing?->code) }}" class="form-control font-monospace text-uppercase"
-                       maxlength="20" required aria-describedby="code-help">
+                <input id="code" name="code" value="{{ old('code', $editing?->code) }}" class="form-control font-monospace text-uppercase @error('code') is-invalid @enderror"
+                       maxlength="20" required aria-describedby="code-help{{ $errors->has('code') ? ' code-error' : '' }}">
+                <x-field-error name="code" />
                 <div id="code-help" class="form-text">2 to 20 letters and numbers, for example CLA.</div>
             </div>
             <div class="d-flex gap-2">

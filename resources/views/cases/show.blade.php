@@ -127,7 +127,8 @@
                             <label for="body" class="form-label small fw-semibold">Add note or action taken</label>
                             <textarea id="body" name="body" rows="3" maxlength="5000" required
                                       class="form-control form-control-sm mb-2 @error('body') is-invalid @enderror"
-                                      placeholder="Internal note (never shown to Client Viewer)">{{ old('body') }}</textarea>
+                                      placeholder="Internal note (never shown to Client Viewer)" @if ($errors->has('body')) aria-describedby="body-error" @endif>{{ old('body') }}</textarea>
+                            <x-field-error name="body" />
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <label for="kind" class="visually-hidden">Type</label>
                                 <select id="kind" name="kind" class="form-select form-select-sm w-auto">
@@ -173,11 +174,14 @@
                         <form method="POST" action="{{ route('cases.resolve', $case->id) }}">
                             @csrf
                             <label for="root_cause" class="form-label small fw-semibold">Root cause</label>
-                            <textarea id="root_cause" name="root_cause" rows="2" maxlength="5000" required class="form-control form-control-sm mb-2 @error('root_cause') is-invalid @enderror">{{ old('root_cause', $case->root_cause) }}</textarea>
+                            <textarea id="root_cause" name="root_cause" rows="2" maxlength="5000" required class="form-control form-control-sm mb-2 @error('root_cause') is-invalid @enderror" @if ($errors->has('root_cause')) aria-describedby="root_cause-error" @endif>{{ old('root_cause', $case->root_cause) }}</textarea>
+                            <x-field-error name="root_cause" />
                             <label for="resolution_summary" class="form-label small fw-semibold">Resolution summary (shared with Client Viewer)</label>
-                            <textarea id="resolution_summary" name="resolution_summary" rows="2" maxlength="5000" required class="form-control form-control-sm mb-2 @error('resolution_summary') is-invalid @enderror">{{ old('resolution_summary', $case->resolution_summary) }}</textarea>
+                            <textarea id="resolution_summary" name="resolution_summary" rows="2" maxlength="5000" required class="form-control form-control-sm mb-2 @error('resolution_summary') is-invalid @enderror" @if ($errors->has('resolution_summary')) aria-describedby="resolution_summary-error" @endif>{{ old('resolution_summary', $case->resolution_summary) }}</textarea>
+                            <x-field-error name="resolution_summary" />
                             <label for="lessons_learned" class="form-label small fw-semibold">Lessons learned</label>
-                            <textarea id="lessons_learned" name="lessons_learned" rows="2" maxlength="5000" required class="form-control form-control-sm mb-3 @error('lessons_learned') is-invalid @enderror">{{ old('lessons_learned', $case->lessons_learned) }}</textarea>
+                            <textarea id="lessons_learned" name="lessons_learned" rows="2" maxlength="5000" required class="form-control form-control-sm mb-3 @error('lessons_learned') is-invalid @enderror" @if ($errors->has('lessons_learned')) aria-describedby="lessons_learned-error" @endif>{{ old('lessons_learned', $case->lessons_learned) }}</textarea>
+                            <x-field-error name="lessons_learned" />
                             <button type="submit" class="btn btn-dark btn-sm">Set status = Resolved</button>
                         </form>
                     </div>
@@ -207,10 +211,11 @@
                             <form method="POST" action="{{ route('cases.client-summary', $case->id) }}">
                                 @csrf
                                 <label for="client_summary_text" class="form-label fw-semibold">Change the wording</label>
-                                <div class="d-flex gap-2">
-                                    <input type="text" id="client_summary_text" name="client_summary" maxlength="300" aria-describedby="client-summary-help"
+                                <div class="field-row">
+                                    <input type="text" id="client_summary_text" name="client_summary" maxlength="300" aria-describedby="client-summary-help{{ $errors->has('client_summary') ? ' client_summary_text-error' : '' }}"
                                            value="{{ old('client_summary', $case->client_summary) }}" placeholder="{{ $defaultSummary }}"
                                            class="form-control form-control-sm @error('client_summary') is-invalid @enderror">
+                                    <x-field-error name="client_summary" id="client_summary_text" />
                                     <button type="submit" class="btn btn-outline-dark btn-sm">Save</button>
                                 </div>
                                 <p id="client-summary-help" class="text-body-secondary mt-2 mb-0">The client reads this instead of the case title. Leave out IP addresses, host names, staff names and other clients. Empty brings the default back.</p>
@@ -248,7 +253,7 @@
                         <p class="small text-body-secondary">No evidence attached yet.</p>
                     @else
                         <div class="table-responsive">
-                            <table class="table table-sm align-middle small">
+                            <table aria-label="Evidence files" class="table table-sm align-middle small">
                                 <thead class="table-light">
                                     <tr>
                                         <th scope="col">File</th>
@@ -278,9 +283,10 @@
                         <form method="POST" action="{{ route('cases.evidence.store', $case->id) }}" enctype="multipart/form-data" id="attach">
                             @csrf
                             <label for="file" class="form-label small fw-semibold">Attach evidence</label>
-                            <div class="d-flex gap-2">
+                            <div class="field-row">
                                 <input type="file" id="file" name="file" required accept=".png,.jpg,.jpeg,.pdf,.txt,.log,.csv"
-                                       class="form-control form-control-sm @error('file') is-invalid @enderror">
+                                       class="form-control form-control-sm @error('file') is-invalid @enderror" @if ($errors->has('file')) aria-describedby="file-error" @endif>
+                                <x-field-error name="file" />
                                 <button type="submit" class="btn btn-dark btn-sm">Upload</button>
                             </div>
                             <p class="small text-body-secondary mt-1 mb-0">PNG, JPG, PDF, TXT, LOG or CSV, up to 10 MB each, at most {{ \App\Services\CaseService::MAX_EVIDENCE }} files per case.</p>
@@ -293,7 +299,7 @@
                 <div class="card-body">
                     <p class="small text-body-secondary">This case's entries in the hash-chained activity log. They cannot be edited or deleted.</p>
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle small">
+                        <table aria-label="Audit trail of this case" class="table table-sm align-middle small">
                             <thead class="table-light">
                                 <tr>
                                     <th scope="col">Time (MYT)</th>

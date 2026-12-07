@@ -38,11 +38,13 @@
             @method('PUT')
             <div class="mb-3">
                 <label for="current_password" class="form-label">Current password</label>
-                <input id="current_password" name="current_password" type="password" class="form-control" autocomplete="current-password" required>
+                <input id="current_password" name="current_password" type="password" class="form-control {{ $errors->updatePassword->has('current_password') ? 'is-invalid' : '' }}" autocomplete="current-password" required @if ($errors->updatePassword->has('current_password')) aria-describedby="current_password-error" @endif>
+                <x-field-error name="current_password" bag="updatePassword" />
             </div>
             <div class="mb-3">
                 <label for="new_password" class="form-label">New password</label>
-                <input id="new_password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="12" maxlength="64" required>
+                <input id="new_password" name="password" type="password" class="form-control {{ $errors->updatePassword->has('password') ? 'is-invalid' : '' }}" autocomplete="new-password" minlength="12" maxlength="64" required @if ($errors->updatePassword->has('password')) aria-describedby="new_password-error" @endif>
+                <x-field-error name="password" id="new_password" bag="updatePassword" />
             </div>
             <div class="mb-3">
                 <label for="password_confirmation" class="form-label">Repeat new password</label>

@@ -25,7 +25,7 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
+                    <table aria-label="User accounts" class="table table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col">Name</th>

@@ -52,7 +52,7 @@
 <div class="card">
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0 small">
+            <table aria-label="Case audit trail" class="table table-sm align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Time (MYT)</th>

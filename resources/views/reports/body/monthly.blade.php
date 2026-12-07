@@ -1,6 +1,6 @@
 {{-- Monthly client report. The data holds PortalCase objects and totals only (FR-14, ReportContents). --}}
 <h3 class="card-title">This month</h3>
-<table class="table table-sm small">
+<table aria-label="This month" class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Incidents opened</th><td>{{ $opened }}</td></tr>
         <tr><th scope="row" class="fw-normal">Incidents resolved</th><td>{{ $resolved }}</td></tr>
@@ -15,7 +15,7 @@
 @include('reports.body.severity')
 
 <h3 class="card-title">Response performance</h3>
-<table class="table table-sm small">
+<table aria-label="Response performance" class="table table-sm small">
     <tbody>
         <tr><th scope="row" class="fw-normal">Response targets met</th><td>{{ $targets['percent'] === null ? '—' : $targets['met'].' of '.$targets['judged'].' ('.$targets['percent'].'%)' }}</td></tr>
         <tr><th scope="row" class="fw-normal">Response targets breached</th><td>{{ $targets['judged'] - $targets['met'] }}</td></tr>
@@ -29,7 +29,7 @@
 @if ($cases->isEmpty())
     <p class="small">No incidents were opened or resolved this month.</p>
 @else
-    <table class="table table-sm small">
+    <table aria-label="Incidents" class="table table-sm small">
         <thead class="table-light"><tr>
             <th scope="col">Reference</th><th scope="col">Summary</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Opened</th><th scope="col">Last update</th>
         </tr></thead>

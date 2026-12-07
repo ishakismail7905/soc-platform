@@ -39,7 +39,8 @@
                         <label for="comment" class="form-label fw-semibold">Comment for analyst (required when returning)</label>
                         <textarea id="comment" name="comment" rows="2" maxlength="5000"
                                   class="form-control form-control-sm @error('comment') is-invalid @enderror"
-                                  placeholder="e.g. confirm no other hosts were scanned">{{ old('comment') }}</textarea>
+                                  placeholder="e.g. confirm no other hosts were scanned" @if ($errors->has('comment')) aria-describedby="comment-error" @endif>{{ old('comment') }}</textarea>
+                        <x-field-error name="comment" />
                         <p class="text-body-secondary mt-2 mb-0">Returning sends the case back to the analyst's investigation step (status In Progress). The comment is kept as a case note.</p>
                     </form>
                 </div>
@@ -77,7 +78,8 @@
                                 <input type="datetime-local" id="notified_at" name="notified_at" required
                                        max="{{ now()->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i') }}"
                                        value="{{ old('notified_at', $local($case->client_notified_at)?->format('Y-m-d\TH:i')) }}"
-                                       class="form-control form-control-sm @error('notified_at') is-invalid @enderror">
+                                       class="form-control form-control-sm @error('notified_at') is-invalid @enderror" @if ($errors->has('notified_at')) aria-describedby="notified_at-error" @endif>
+                                <x-field-error name="notified_at" />
                                 <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">{{ $case->client_notified_at ? 'Correct time' : 'Record' }}</button>
                             </div>
                         </form>
@@ -107,16 +109,17 @@
             <div class="card mb-3" id="reassign">
                 <div class="card-body small">
                     <h3 class="card-title mb-3">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</h3>
-                    <form method="POST" action="{{ route('cases.assign', $case->id) }}" class="d-flex gap-2">
+                    <form method="POST" action="{{ route('cases.assign', $case->id) }}" class="field-row">
                         @csrf
                         <label for="assignee_id" class="visually-hidden">Assign {{ $case->reference() }} to</label>
-                        <select id="assignee_id" name="assignee_id" class="form-select form-select-sm @error('assignee_id') is-invalid @enderror" required>
+                        <select id="assignee_id" name="assignee_id" class="form-select form-select-sm @error('assignee_id') is-invalid @enderror" required @if ($errors->has('assignee_id')) aria-describedby="assignee_id-error" @endif>
                             <option value="">{{ $case->assignee ? $case->assignee->name.' (current)' : 'Choose an analyst' }}</option>
                             @foreach ($assignees as $person)
                                 @continue($person->id === $case->assigned_to)
                                 <option value="{{ $person->id }}">{{ $person->name }}</option>
                             @endforeach
                         </select>
+                        <x-field-error name="assignee_id" />
                         <button type="submit" class="btn btn-dark btn-sm">{{ $case->assigned_to ? 'Reassign' : 'Assign' }}</button>
                     </form>
                 </div>
@@ -130,14 +133,16 @@
                     <form method="POST" action="{{ route('cases.severity', $case->id) }}">
                         @csrf
                         <label for="severity-select" class="form-label fw-semibold">Severity</label>
-                        <select id="severity-select" name="severity" class="form-select form-select-sm mb-2 @error('severity') is-invalid @enderror">
+                        <select id="severity-select" name="severity" class="form-select form-select-sm mb-2 @error('severity') is-invalid @enderror" @if ($errors->has('severity')) aria-describedby="severity-select-error" @endif>
                             @foreach ($severities as $option)
                                 <option value="{{ $option->value }}" @selected(old('severity', $case->severity->value) === $option->value)>{{ $option->label() }}</option>
                             @endforeach
                         </select>
+                        <x-field-error name="severity" id="severity-select" />
                         <label for="reason" class="form-label fw-semibold">Reason (required)</label>
                         <input type="text" id="reason" name="reason" maxlength="500" required value="{{ old('reason') }}"
-                               class="form-control form-control-sm mb-2 @error('reason') is-invalid @enderror">
+                               class="form-control form-control-sm mb-2 @error('reason') is-invalid @enderror" @if ($errors->has('reason')) aria-describedby="reason-error" @endif>
+                        <x-field-error name="reason" />
                         <button type="submit" class="btn btn-outline-dark btn-sm">Save severity</button>
                     </form>
                     <p class="text-body-secondary mt-2 mb-0">Response targets are worked out again from when the timers started. Correlation no longer changes this case's severity afterwards.</p>

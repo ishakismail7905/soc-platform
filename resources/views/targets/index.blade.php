@@ -29,7 +29,7 @@
                 <span class="small text-body-secondary">Working days = Monday to Friday</span>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
+                <table aria-label="Default targets by severity" class="table table-sm align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th scope="col">Severity</th>
@@ -73,8 +73,9 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <label for="reason" class="visually-hidden">Reason for changing the default targets</label>
         <input id="reason" name="reason" value="{{ old('targets') ? old('reason') : '' }}" maxlength="500" required
-               class="form-control form-control-sm w-auto flex-grow-1 @error('reason') is-invalid @enderror"
-               placeholder="Reason for the change (required, audited)">
+               class="form-control form-control-sm w-auto flex-grow-1 {{ array_key_exists('targets', old()) && $errors->has('reason') ? 'is-invalid' : '' }}"
+               placeholder="Reason for the change (required, audited)" @if (array_key_exists('targets', old()) && $errors->has('reason')) aria-describedby="reason-error" @endif>
+        <x-field-error name="reason" :when="array_key_exists('targets', old())" />
         <button type="submit" class="btn btn-dark btn-sm">Save targets</button>
         <span class="small text-body-secondary">Changes apply to new cases and are written to the audit log.</span>
     </div>
@@ -111,7 +112,7 @@
                     <a href="{{ route('targets.index', ['add' => 1]) }}#add-override" class="btn btn-outline-dark btn-sm">+ Add override</a>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
+                    <table aria-label="Per-client overrides" class="table table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col">Client</th>
@@ -160,20 +161,22 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-3">
                         <label for="client_id" class="form-label small fw-semibold">Client</label>
-                        <select id="client_id" name="client_id" class="form-select @error('client_id') is-invalid @enderror" required>
+                        <select id="client_id" name="client_id" class="form-select @error('client_id') is-invalid @enderror" required @if ($errors->has('client_id')) aria-describedby="client_id-error" @endif>
                             <option value="">Choose a client</option>
                             @foreach ($clients as $c)
                                 <option value="{{ $c->id }}" @selected((string) old('client_id') === (string) $c->id)>{{ $c->name }}</option>
                             @endforeach
                         </select>
+                        <x-field-error name="client_id" />
                     </div>
                     <div class="col-md-2">
                         <label for="severity" class="form-label small fw-semibold">Severity</label>
-                        <select id="severity" name="severity" class="form-select @error('severity') is-invalid @enderror" required>
+                        <select id="severity" name="severity" class="form-select @error('severity') is-invalid @enderror" required @if ($errors->has('severity')) aria-describedby="severity-error" @endif>
                             @foreach ($severities as $s)
                                 <option value="{{ $s->value }}" @selected(old('severity') === $s->value)>{{ $s->label() }}</option>
                             @endforeach
                         </select>
+                        <x-field-error name="severity" />
                     </div>
                     @foreach (['ack' => 'Acknowledge within', 'resolve' => 'Resolve within'] as $field => $label)
                         <div class="col-md-3">
@@ -191,8 +194,9 @@
                 </div>
                 <div class="mb-3">
                     <label for="override-reason" class="form-label small fw-semibold">Reason (required, audited)</label>
-                    <input id="override-reason" name="reason" value="{{ old('client_id') ? old('reason') : '' }}" maxlength="500" required
-                           class="form-control @error('reason') is-invalid @enderror" placeholder="e.g. contract clause 7.2">
+                    <input id="override-reason" name="reason" value="{{ array_key_exists('client_id', old()) ? old('reason') : '' }}" maxlength="500" required
+                           class="form-control {{ array_key_exists('client_id', old()) && $errors->has('reason') ? 'is-invalid' : '' }}" placeholder="e.g. contract clause 7.2" @if (array_key_exists('client_id', old()) && $errors->has('reason')) aria-describedby="override-reason-error" @endif>
+                    <x-field-error name="reason" id="override-reason" :when="array_key_exists('client_id', old())" />
                 </div>
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-dark">Save override</button>

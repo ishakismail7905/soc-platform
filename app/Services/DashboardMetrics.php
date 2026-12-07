@@ -240,9 +240,7 @@ class DashboardMetrics
         return $this->myCases()
             ->whereIn('cases.status', [CaseStatus::Open->value, CaseStatus::InProgress->value])
             ->with('client:id,name')
-            ->orderByRaw("case when cases.status = 'open' and cases.acknowledged_at is null then cases.ack_due_at else cases.resolve_due_at end is null")
-            ->orderByRaw("case when cases.status = 'open' and cases.acknowledged_at is null then cases.ack_due_at else cases.resolve_due_at end")
-            ->orderByRaw("field(cases.severity, 'critical', 'high', 'medium', 'low')")
+            ->mostUrgentFirst()
             ->orderBy('cases.id')
             ->limit($limit)
             ->get()->toBase();

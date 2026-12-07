@@ -26,8 +26,9 @@ final class EscalationBanner
     private function __construct(
         public readonly array $items,
         public readonly int $more,
-        public readonly bool $anyBreached,
-        public readonly bool $anyCritical,
+        public readonly int $breached,
+        public readonly int $near,
+        public readonly int $critical,
     ) {}
 
     public static function for(?User $user): ?self
@@ -58,9 +59,9 @@ final class EscalationBanner
             ->map(function (IncidentCase $case) use ($near) {
                 $ackRunning = $case->status === CaseStatus::Open;
                 $text = match (true) {
-                    $ackRunning && $case->ack_flag === TargetFlag::Breached => 'acknowledgment target breached',
+                    $ackRunning && $case->ack_flag === TargetFlag::Breached => 'acknowledgement target breached',
                     $case->resolve_flag === TargetFlag::Breached => 'resolution target breached',
-                    $ackRunning && $case->ack_flag === TargetFlag::Near => "{$near}% of acknowledgment target used",
+                    $ackRunning && $case->ack_flag === TargetFlag::Near => "{$near}% of acknowledgement target used",
                     default => "{$near}% of resolution target used",
                 };
 
@@ -73,7 +74,7 @@ final class EscalationBanner
                 ];
             })->all();
 
-        return new self($items, (int) $totals->total - count($items), (int) $totals->breached > 0, (int) $totals->critical > 0);
+        return new self($items, (int) $totals->total - count($items), (int) $totals->breached, (int) $totals->total - (int) $totals->breached, (int) $totals->critical);
     }
 
     /** SQL: the case's running target is past due (true/false), for sorting and counting. */

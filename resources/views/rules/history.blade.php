@@ -16,7 +16,7 @@
     <div class="card-body">
         <h2 class="card-title mb-3">Change history</h2>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table aria-label="Change history" class="table table-sm align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">When (MYT)</th>

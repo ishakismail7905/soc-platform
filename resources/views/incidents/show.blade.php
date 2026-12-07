@@ -51,7 +51,7 @@
                     <p class="small mb-0">No alerts are linked to this incident any more.</p>
                 @else
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle small mb-3">
+                        <table aria-label="Alerts in this incident" class="table table-sm align-middle small mb-3">
                             <thead class="table-light">
                                 <tr>
                                     @if ($canChange)<th scope="col"><span class="visually-hidden">Select</span></th>@endif
@@ -110,7 +110,7 @@
                         <label for="target" class="form-label small fw-semibold">Target incident</label>
                         <div class="d-flex gap-2">
                             <select id="target" name="target" class="form-select form-select-sm">
-                                <option value="">Choose an open incident of {{ $incident->client?->name ?? 'the platform' }}</option>
+                                <option value="">Choose an incident</option>
                                 @foreach ($targets as $option)
                                     <option value="{{ $option->id }}" @selected($target?->id === $option->id)>
                                         {{ $option->reference() }} · {{ $option->incidentCase?->reference() ?? 'no case' }} · {{ $option->title }} ({{ $option->rule->value }})
@@ -151,7 +151,8 @@
                     <label for="reason" class="form-label small fw-semibold">Reason (required, audited)</label>
                     <input id="reason" name="reason" form="incident-change" value="{{ old('reason') }}"
                            class="form-control form-control-sm mb-3 @error('reason') is-invalid @enderror"
-                           required minlength="5" maxlength="500" placeholder="e.g. same attacker campaign across web tier">
+                           required minlength="5" maxlength="500" placeholder="e.g. same attacker campaign across web tier" @if ($errors->has('reason')) aria-describedby="reason-error" @endif>
+                    <x-field-error name="reason" />
 
                     <a href="{{ route('incidents.show', $incident->id) }}" class="btn btn-outline-dark btn-sm">Cancel</a>
                     <p class="small text-body-secondary mt-2 mb-0">Use the buttons under the alert list to split, move or merge. Every action is written to the audit trail.</p>

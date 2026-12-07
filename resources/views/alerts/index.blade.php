@@ -4,6 +4,7 @@
 @section('title', 'Alert Queue')
 
 @section('content')
+@include('layouts.partials.updated')
 @php($query = request()->except(['tab', 'page']))
 <ul class="nav nav-tabs mb-3">
     @foreach (['all' => 'All alerts', 'new' => 'Triage queue · New', 'suppressed' => 'Suppressed', 'false_positive' => 'False positives'] as $key => $label)
@@ -61,7 +62,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-6 col-lg">
+        <div class="col-6 col-lg-2">
             <label for="period" class="form-label small fw-semibold">Received</label>
             <select id="period" name="period" class="form-select form-select-sm">
                 @foreach ($periods as $value => $label)
@@ -86,7 +87,7 @@
             <span class="text-nowrap">page {{ $alerts->currentPage() }} of {{ max(1, $alerts->lastPage()) }}</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-2">
+            <table aria-label="Alerts" class="table table-sm align-middle mb-2">
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Alert ID</th>

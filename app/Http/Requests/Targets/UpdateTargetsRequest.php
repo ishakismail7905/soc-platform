@@ -28,6 +28,22 @@ class UpdateTargetsRequest extends FormRequest
         return [...$rules, ...$this->reasonRules()];
     }
 
+    /** Names for the messages: "Critical acknowledge time", not "targets.critical.ack value". */
+    public function attributes(): array
+    {
+        $names = [];
+        foreach (AlertSeverity::cases() as $severity) {
+            $name = ucfirst($severity->value);
+            $names["targets.{$severity->value}"] = "{$name} targets";
+            foreach (['ack' => 'acknowledge', 'resolve' => 'resolve'] as $field => $action) {
+                $names["targets.{$severity->value}.{$field}_value"] = "{$name} {$action} time";
+                $names["targets.{$severity->value}.{$field}_unit"] = "{$name} {$action} unit";
+            }
+        }
+
+        return $names;
+    }
+
     public function after(): array
     {
         return [function (Validator $validator) {

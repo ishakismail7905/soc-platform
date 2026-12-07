@@ -2,7 +2,7 @@
 @if ($reports === [])
     <p class="small">Monthly reports appear here once generated.</p>
 @else
-    <table class="table table-sm align-middle small">
+    <table aria-label="Monthly reports" class="table table-sm align-middle small">
         <caption class="visually-hidden">Monthly reports, newest first</caption>
         <tbody>
             @foreach ($reports as $report)

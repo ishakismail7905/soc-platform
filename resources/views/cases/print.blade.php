@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $case->reference() }} · Print · Ardia Nexus SOC</title>
+    @include('layouts.partials.icons')
     @vite(['resources/css/app.scss', 'resources/css/print.scss', 'resources/js/app.js'])
 </head>
 <body class="case-print">
@@ -25,13 +26,13 @@
     </p>
 
     <h2 class="card-title">Case details</h2>
-    <table class="table table-sm small">
+    <table aria-label="Case details" class="table table-sm small">
         <tbody>
             <tr><th scope="row">Assigned analyst</th><td>{{ $case->assignee?->name ?? 'Unassigned' }}</td></tr>
             <tr><th scope="row">Assigned by / at</th><td>{{ $case->assignedBy?->name ?? '—' }} · {{ $local($case->assigned_at) ?? '—' }}</td></tr>
             <tr><th scope="row">Acknowledged</th><td>{{ $local($case->acknowledged_at) ?? 'Not yet' }}</td></tr>
-            <tr><th scope="row">Acknowledge due</th><td>{{ $local($case->ack_due_at) ?? '—' }} ({{ $case->ack_flag?->label() ?? '—' }})</td></tr>
-            <tr><th scope="row">Resolve due</th><td>{{ $local($case->resolve_due_at) ?? '—' }} ({{ $case->resolve_flag?->label() ?? '—' }})</td></tr>
+            <tr><th scope="row">Acknowledge due</th><td>{{ $local($case->ack_due_at) ?? '—' }} ({{ $case->liveAckFlag()?->label() ?? '—' }})</td></tr>
+            <tr><th scope="row">Resolve due</th><td>{{ $local($case->resolve_due_at) ?? '—' }} ({{ $case->liveResolveFlag()?->label() ?? '—' }})</td></tr>
             <tr><th scope="row">Client data involved</th><td>{{ $case->client_data_involved === null ? 'Not answered yet' : ($case->client_data_involved ? 'Yes' : 'No') }}</td></tr>
         </tbody>
     </table>

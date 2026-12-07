@@ -7,6 +7,9 @@ use App\Enums\CaseStatus;
 use App\Enums\TargetFlag;
 use App\Enums\TargetUnit;
 use App\Models\Concerns\ScopedToClient;
+use App\Services\TargetCalculator;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -106,6 +109,56 @@ class IncidentCase extends Model
     public function timerStart(): Carbon
     {
         return $this->timers_started_at ?? $this->opened_at;
+    }
+
+    /**
+     * The target's state right now, worked out from the times. The stored flags are only as fresh as the
+     * last monitor run, so a document must not print them. Null: no target, or the case ended without
+     * finishing it (merged, dismissed).
+     */
+    public function liveAckFlag(): ?TargetFlag
+    {
+        return $this->liveFlag($this->ack_due_at, $this->ack_unit, $this->acknowledged_at);
+    }
+
+    public function liveResolveFlag(): ?TargetFlag
+    {
+        return $this->liveFlag($this->resolve_due_at, $this->resolve_unit, $this->resolved_at);
+    }
+
+    private function liveFlag(?Carbon $due, ?TargetUnit $unit, ?Carbon $doneAt): ?TargetFlag
+    {
+        if ($due === null) {
+            return null;
+        }
+        if ($doneAt !== null) {
+            return $doneAt->lessThanOrEqualTo($due) ? TargetFlag::Met : TargetFlag::Breached;
+        }
+        if (in_array($this->status, [CaseStatus::Merged, CaseStatus::Dismissed], true)) {
+            return null;
+        }
+        if (now()->greaterThanOrEqualTo($due)) {
+            return TargetFlag::Breached;
+        }
+        $used = app(TargetCalculator::class)->usedPercent($this->timerStart(), $due, now(), $unit ?? TargetUnit::Minutes);
+
+        return $used >= (float) config('soc.targets.near_percent') ? TargetFlag::Near : TargetFlag::None;
+    }
+
+    /**
+     * Most urgent first: the running target that is due soonest (or overdue longest), then severity.
+     * Cases without a running target follow. Used by Incident Cases, My Cases and My Workspace.
+     */
+    #[Scope]
+    protected function mostUrgentFirst(Builder $query): void
+    {
+        $running = "cases.status in ('open', 'in_progress')";
+        $due = "case when cases.status = 'open' and cases.acknowledged_at is null then cases.ack_due_at when {$running} then cases.resolve_due_at end";
+
+        $query->orderByRaw("case when {$running} then 0 else 1 end")
+            ->orderByRaw("({$due}) is null")
+            ->orderByRaw($due)
+            ->orderByRaw("case when {$running} then field(cases.severity, 'critical', 'high', 'medium', 'low') end");
     }
 
     public function reference(): string

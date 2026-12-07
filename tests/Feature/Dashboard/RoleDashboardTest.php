@@ -171,7 +171,7 @@ class RoleDashboardTest extends TestCase
             ->assertViewIs('dashboard.workspace')
             ->assertSee('My Workspace')
             ->assertSeeInOrder(['My open cases', '3'])
-            ->assertSeeInOrder(['Waiting for my acknowledgment', '1', 'Critical · ACK BREACHED'])
+            ->assertSeeInOrder(['Waiting for my acknowledgement', '1', 'Critical · ACK BREACHED'])
             ->assertSeeInOrder(['Triage queue (my clients)', '1', 'New alerts, no rule matched'])
             ->assertSeeInOrder(['Resolved this week', '1'])
             ->assertSeeInOrder(['My assigned cases', $waiting->reference(), $sooner->reference(), $later->reference()])

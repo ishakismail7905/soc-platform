@@ -26,7 +26,7 @@
                     <a href="{{ route('sources.create') }}" class="btn btn-dark btn-sm">+ Register source</a>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-3">
+                    <table aria-label="Alert sources and API keys" class="table table-sm align-middle mb-3">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col">Source</th>

@@ -54,7 +54,7 @@ class CaseController extends Controller
             ->with(['client', 'assignee'])
             ->addSelect(['alerts_count' => Alert::selectRaw('count(*)')
                 ->whereColumn('alerts.incident_id', 'cases.incident_id')->where('alerts.status', 'linked')])
-            ->orderByDesc('opened_at')->orderByDesc('id')
+            ->mostUrgentFirst()->orderByDesc('opened_at')->orderByDesc('id')
             ->paginate(25)->withQueryString();
 
         // Eligible assignees per client on this page, from the one rule in CaseService.
