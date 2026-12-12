@@ -116,12 +116,13 @@ class UserLifecycleTest extends TestCase
     public function test_unlock_clears_the_lock_and_the_counter(): void
     {
         $this->actingAsRole(Role::SuperAdmin);
-        $user = User::factory()->withRole(Role::SocAnalyst)->create(['locked_at' => now(), 'failed_login_attempts' => 5]);
+        $user = User::factory()->withRole(Role::SocAnalyst)->create(['locked_at' => now(), 'failed_login_attempts' => 5, 'failed_two_factor_attempts' => 5]);
 
         $this->post(route('admin.users.unlock', $user))->assertRedirect();
 
         $this->assertNull($user->fresh()->locked_at);
         $this->assertSame(0, $user->fresh()->failed_login_attempts);
+        $this->assertSame(0, $user->fresh()->failed_two_factor_attempts);
         $this->assertDatabaseHas('activity_logs', ['event' => AuditEvent::USER_UNLOCKED, 'subject_id' => $user->id]);
     }
 

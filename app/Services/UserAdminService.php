@@ -106,7 +106,7 @@ class UserAdminService
     public function unlock(User $user, User $actor): void
     {
         DB::transaction(function () use ($user, $actor) {
-            $user->forceFill(['locked_at' => null, 'failed_login_attempts' => 0])->save();
+            $user->forceFill(['locked_at' => null, 'failed_login_attempts' => 0, 'failed_two_factor_attempts' => 0])->save();
             $this->logger->log(AuditEvent::USER_UNLOCKED, $user, [], $actor);
         });
     }

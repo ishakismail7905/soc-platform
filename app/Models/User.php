@@ -29,6 +29,7 @@ class User extends Authenticatable
     protected $attributes = [
         'is_active' => true,
         'failed_login_attempts' => 0,
+        'failed_two_factor_attempts' => 0,
         'must_change_password' => false,
     ];
 

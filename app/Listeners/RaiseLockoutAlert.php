@@ -35,11 +35,13 @@ class RaiseLockoutAlert
             ?? throw new RuntimeException('The internal SOC Platform alert source is missing; run the migrations.');
 
         $lockedAt = $event->user->locked_at ?? now();
+        $twoFactor = $event->reason === AccountLockedOut::TWO_FACTOR;
 
         $payload = [
             'external_id' => 'lockout-'.$event->user->id.'-'.$lockedAt->getTimestamp(),
             'severity' => 'medium',
-            'title' => 'Account locked after repeated failed sign-ins',
+            // Wrong 2FA codes mean the password was right: it has probably leaked.
+            'title' => $twoFactor ? 'Account locked after repeated wrong 2FA codes' : 'Account locked after repeated failed sign-ins',
             'event_type' => 'account_lockout',
             'category' => 'Credential Access',
             'asset' => 'SOC platform',
@@ -48,7 +50,7 @@ class RaiseLockoutAlert
             'source_ip' => $event->ip,
             'detected_at' => $lockedAt->toIso8601String(),
             'target_role' => $event->user->role?->value,
-            'attempts' => (int) $event->user->failed_login_attempts,
+            'attempts' => (int) ($twoFactor ? $event->user->failed_two_factor_attempts : $event->user->failed_login_attempts),
         ];
 
         [$data, $errors] = AlertPayload::check($payload);
