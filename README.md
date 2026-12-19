@@ -1,58 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Ardia Nexus SOC Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web system that collects security alerts, groups related ones into incidents, and tracks each incident as a case until it is closed. Final year project of Ishak bin Ismail (Universiti Poly-Tech Malaysia) for Ardia Nexus Sdn. Bhd. All data in it is fictional.
 
-## About Laravel
+Built with Laravel 13 (PHP 8.5), MySQL 8.4, Bootstrap and Chart.js.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Taking over or fixing something?** Read [docs/maintaining.md](docs/maintaining.md). It says which file to open for which job.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Run it
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+You need PHP 8.5, Composer, Node 22 and a MySQL 8.4 server. MySQL is required, because database triggers protect the audit trail.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env      # set DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD and SEED_PASSWORD (12+ characters)
+composer install
+php artisan key:generate
+npm ci && npm run build
+php artisan migrate --seed
+php artisan serve --port=8080
+php artisan schedule:work   # in a second terminal
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open http://localhost:8080.
 
-## Contributing
+Without `schedule:work` nothing flags late cases, makes the scheduled reports or cleans up idle sessions.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+With Podman, Laravel Sail supplies PHP and MySQL: run `vendor/bin/sail up -d` after `composer install`, then put `vendor/bin/sail` in front of the `artisan` and `npm` commands and leave out `serve`. The HTTPS demo setup is in [docs/operations/staging.md](docs/operations/staging.md).
 
-## Code of Conduct
+## Demo accounts
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+All use the password in `SEED_PASSWORD`. Each must choose a new password at first sign-in, and every role except Client Viewer must set up two-factor authentication.
 
-## Security Vulnerabilities
+| Email | Role | Sees |
+|---|---|---|
+| superadmin@demo.test | Super Admin | Everything |
+| nadia@demo.test | IT Manager | All clients |
+| aiman@demo.test | SOC Analyst | Clients A and C |
+| farah@demo.test | SOC Analyst | Client B |
+| hafiz@demo.test | SOC Analyst | Client A |
+| viewer.a@demo.test | Client Viewer | Client A's own incidents |
+| auditor@demo.test | Auditor | Activity log and closed cases |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Make some alerts
 
-## License
+```bash
+php artisan soc:simulate-alerts brute-force --source=<id>
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The source id is the `id` in the `alert_sources` table; the internal source cannot be used. Other scenarios: `noise`, `same-ip`, `multi-tool`, `spread` and `malware-server`.
+
+## Test it
+
+```bash
+php artisan test          # needs a database called "testing" and the mysql and mysqldump programs
+vendor/bin/pint --test    # code style
+```
+
+GitHub runs both on every pull request.
+
+## Documents
+
+| Where | What |
+|---|---|
+| [docs/maintaining.md](docs/maintaining.md) | Where things are, common changes, what to do when something breaks |
+| [docs/review/report-check.md](docs/review/report-check.md) | Every requirement in the report checked against the code |
+| [docs/data-dictionary.md](docs/data-dictionary.md) | Every table and column |
+| [docs/operations/](docs/operations) | Staging, backup and restore, retention |
+| [docs/uat/](docs/uat) | Acceptance test plan and manual test list |
+| [docs/sprints/](docs/sprints) | Evidence kept from each sprint |
