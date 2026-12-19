@@ -39,7 +39,7 @@
             </table>
         </div>
         <p class="small text-body-secondary mt-2 mb-0">
-            Every refused request, file and alert is logged. Refused values are never stored or shown: they may hold
+            Bad keys are logged at the 1st, 10th and 100th attempt per address per hour, with a count. Rate-limit refusals are logged once a minute per caller, and a batch logs at most 20 field errors. Refused values are never stored or shown: they may hold
             attacker text, personal data or a secret typed into the wrong field.
         </p>
     </div>

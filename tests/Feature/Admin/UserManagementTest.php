@@ -39,6 +39,48 @@ class UserManagementTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'x@demo.test']);
     }
 
+    public function test_missing_and_existing_ids_give_the_same_logged_403_on_admin_urls(): void
+    {
+        $client = Client::factory()->create();
+        $this->actingAsRole(Role::ClientViewer, [$client]);
+        $user = User::factory()->withRole(Role::SocAnalyst)->create();
+
+        foreach (['users' => $user->id, 'clients' => $client->id, 'sources' => 1] as $area => $id) {
+            foreach ([$id, 999999] as $try) {
+                if ($area !== 'sources') { // sources have no edit page
+                    $this->get("/admin/{$area}/{$try}/edit")->assertForbidden();
+                }
+                $this->post("/admin/{$area}/{$try}/".($area === 'sources' ? 'revoke' : 'deactivate'))->assertForbidden();
+            }
+        }
+        $this->assertDatabaseHas('activity_logs', ['event' => AuditEvent::ACCESS_DENIED, 'properties->url' => 'admin/users/999999/edit']);
+    }
+
+    public function test_super_admin_gets_the_same_403_for_a_missing_id(): void
+    {
+        $this->actingAsRole(Role::SuperAdmin);
+
+        $this->get('/admin/users/999999/edit')->assertForbidden();
+        $this->post('/admin/sources/999999/revoke')->assertForbidden();
+    }
+
+    public function test_editing_keeps_an_already_assigned_deactivated_client_but_refuses_a_new_one(): void
+    {
+        $this->actingAsRole(Role::SuperAdmin);
+        $inactive = Client::factory()->create(['name' => 'Gone Co', 'is_active' => false]);
+        $other = Client::factory()->create(['is_active' => false]);
+        $viewer = User::factory()->withRole(Role::ClientViewer)->forClients($inactive)->create();
+
+        $this->get(route('admin.users.edit', $viewer))->assertSee('Gone Co (inactive)');
+
+        $this->put(route('admin.users.update', $viewer), ['name' => 'New Name', 'email' => $viewer->email, 'role' => 'client_viewer', 'client_ids' => [$inactive->id]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame([$inactive->id], $viewer->clients()->pluck('clients.id')->all());
+
+        $this->put(route('admin.users.update', $viewer), ['name' => 'New Name', 'email' => $viewer->email, 'role' => 'client_viewer', 'client_ids' => [$other->id]])
+            ->assertSessionHasErrors('client_ids.0');
+    }
+
     public function test_super_admin_sees_the_user_table_and_it_is_never_cached(): void
     {
         $this->actingAsRole(Role::SuperAdmin);

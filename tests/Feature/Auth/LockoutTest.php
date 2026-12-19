@@ -103,6 +103,20 @@ class LockoutTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_deactivated_email_shows_the_lockout_message_like_an_unknown_one(): void
+    {
+        $user = User::factory()->withRole(Role::SocAnalyst)
+            ->create(['password' => 'Correct-Horse-9-Battery', 'is_active' => false]);
+
+        $this->attempt($user->email, 'Correct-Horse-9-Battery')->assertSessionHasErrors(['email' => self::INVALID]);
+        foreach (range(1, 3) as $_) {
+            $this->attempt($user->email)->assertSessionHasErrors(['email' => self::INVALID]);
+        }
+        $this->attempt($user->email)->assertSessionHasErrors(['email' => self::LOCKED]);
+
+        $this->assertGuest();
+    }
+
     public function test_deactivated_user_is_thrown_out_on_the_next_request(): void
     {
         $user = $this->actingAsRole(Role::SocAnalyst);

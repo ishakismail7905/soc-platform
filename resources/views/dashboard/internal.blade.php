@@ -40,14 +40,14 @@
         <div class="card h-100"><div class="card-body">
             <div class="stat-label"><abbr title="Mean time to acknowledge">MTTA</abbr></div>
             <div class="stat-figure">{{ \App\Services\DashboardMetrics::duration($times['mtta']) }}</div>
-            <div class="stat-note">last 7 days</div>
+            <div class="stat-note">cases opened in the last 7 days</div>
         </div></div>
     </div>
     <div class="col">
         <div class="card h-100"><div class="card-body">
             <div class="stat-label"><abbr title="Mean time to resolve">MTTR</abbr></div>
             <div class="stat-figure">{{ \App\Services\DashboardMetrics::duration($times['mttr']) }}</div>
-            <div class="stat-note">last 7 days</div>
+            <div class="stat-note">cases opened in the last 7 days</div>
         </div></div>
     </div>
 </div>
@@ -105,7 +105,7 @@
             <div class="d-flex align-items-baseline mb-2">
                 <h2 class="card-title mb-0 me-auto">Cases near or past response target</h2>
                 <span class="small text-body-secondary me-2">Critical &amp; High first</span>
-                <a class="small" href="{{ route('cases.index', ['target' => 'attention', 'assigned' => 'all']) }}">View all</a>
+                <a class="small" href="{{ route('cases.index', array_filter(['target' => 'attention', 'assigned' => 'all', 'client_id' => $filterClient?->id])) }}">View all</a>
             </div>
             <div class="table-responsive">
                 <table aria-label="Cases near or past response target" class="table table-sm align-middle small mb-0">

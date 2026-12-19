@@ -19,6 +19,12 @@
 @if ($errors->any())
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
+@if ($newAlerts > 0)
+    <div class="alert alert-warning small" role="alert">
+        {{ $newAlerts }} new {{ Str::plural('alert', $newAlerts) }} joined this case since it was last worked on.
+        <a href="{{ route('cases.show', [$case->id, 'tab' => 'alerts']) }}" class="alert-link">Check the linked alerts</a>, then add a note to clear this message.
+    </div>
+@endif
 
 <div class="card mb-3">
     <div class="card-body">
@@ -332,7 +338,7 @@
             <div class="card-body small">
                 <h3 class="card-title mb-3">Response targets</h3>
                 @if ($progress === null)
-                    <p class="mb-0 text-body-secondary">No response target: this case opened before targets existed.</p>
+                    <p class="mb-0 text-body-secondary">{{ in_array($case->status, [\App\Enums\CaseStatus::Merged, \App\Enums\CaseStatus::Dismissed], true) ? 'No running response target: this case was '.$case->status->label().'.' : 'No response target: this case opened before targets existed.' }}</p>
                 @else
                     @foreach ($progress as $key => $row)
                         <div class="d-flex flex-wrap gap-2 mb-1">

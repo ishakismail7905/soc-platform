@@ -87,7 +87,7 @@ class AlertSourceService
         });
     }
 
-    /** The source a key belongs to, or null for a malformed, unknown, rotated or revoked key. */
+    /** The source a key belongs to, or null for a malformed, unknown, rotated or revoked key, or one of a deactivated client. */
     public function findByKey(string $plainKey): ?AlertSource
     {
         if (! preg_match(self::KEY_PATTERN, $plainKey, $m)) {
@@ -97,6 +97,7 @@ class AlertSourceService
         $source = AlertSource::where('key_prefix', $m[1])
             ->where('is_internal', false)
             ->whereNull('revoked_at')
+            ->whereHas('client', fn ($q) => $q->where('is_active', true)) // a deactivated client stops sending alerts
             ->first();
 
         // Constant-time comparison, so response timing does not leak how much of a hash matched.

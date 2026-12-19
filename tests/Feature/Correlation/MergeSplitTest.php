@@ -13,6 +13,7 @@ use App\Models\Client;
 use App\Models\Incident;
 use App\Models\IncidentCase;
 use App\Support\AuditEvent;
+use App\Support\CaseTimeline;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
@@ -113,6 +114,10 @@ class MergeSplitTest extends TestCase
         $this->assertSame(['from' => $source->incidentCase->reference(), 'to' => $new->incidentCase->reference()], $log->properties['case']);
         $this->assertSame(['from' => 'high', 'to' => 'medium'], $log->properties['source_severity']);
         $this->assertSame(self::REASON, $log->properties['reason']);
+
+        // The reason is logged on the incident, and the case's audit trail shows it too.
+        $this->assertContains($log->id, CaseTimeline::auditTrail($source->incidentCase)->pluck('id')->all());
+        $this->assertContains($log->id, CaseTimeline::auditTrail($new->incidentCase)->pluck('id')->all()); // the receiving side too
     }
 
     public function test_move_recalculates_both_severities(): void

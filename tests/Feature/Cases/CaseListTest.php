@@ -247,6 +247,19 @@ class CaseListTest extends TestCase
             ->assertDontSee($cases['Met']->reference());
     }
 
+    public function test_attention_filter_lists_the_cases_the_banner_counts(): void
+    {
+        $near = $this->makeCase($this->clientA, 'Near ack', ['status' => CaseStatus::Open, 'ack_flag' => 'near']);
+        $late = $this->makeCase($this->clientA, 'Ack was breached', ['status' => CaseStatus::InProgress, 'ack_flag' => 'breached', 'resolve_flag' => 'none']);
+        $done = $this->makeCase($this->clientA, 'Resolved late', ['status' => CaseStatus::Resolved, 'ack_flag' => 'breached']);
+
+        $this->actingAsRole(Role::ItManager);
+        $this->get(route('cases.index', ['target' => 'attention']))->assertOk()
+            ->assertSee($near->reference())
+            ->assertDontSee($late->reference())
+            ->assertDontSee($done->reference());
+    }
+
     public function test_new_cases_get_due_times_from_targets(): void
     {
         $this->travelTo(Carbon::parse('2026-11-13 17:00', 'Asia/Kuala_Lumpur')); // a Friday

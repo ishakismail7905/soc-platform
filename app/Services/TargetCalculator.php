@@ -105,7 +105,7 @@ class TargetCalculator
     }
 
     /** Seconds between two moments that fall on Monday to Friday (MYT). */
-    private function weekdaySeconds(CarbonInterface $from, CarbonInterface $to): int
+    public function weekdaySeconds(CarbonInterface $from, CarbonInterface $to): int
     {
         $from = $this->local($from);
         $to = $this->local($to);

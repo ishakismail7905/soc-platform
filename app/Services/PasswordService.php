@@ -23,6 +23,9 @@ class PasswordService
 
             $user->passwordHistories()->create(['password' => $user->password]);
 
+            // Other devices stay signed in with the old password otherwise; this session stays.
+            DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', session()->getId())->delete();
+
             $this->logger->log(AuditEvent::AUTH_PASSWORD_CHANGED, $user, [], $user);
         });
     }

@@ -7,6 +7,7 @@ use App\Models\CaseEvidence;
 use App\Models\CaseNote;
 use App\Models\Incident;
 use App\Models\IncidentCase;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -17,7 +18,7 @@ use Illuminate\Support\Collection;
  * (CASE_*, and later TARGET_*) and its incident (INCIDENT_*, ALERTS_MOVED), newest first. The
  * "note added" and "evidence added" log rows are left out of the timeline because the note or
  * file itself is shown, and so are a client's views of the case (SENSITIVE_VIEW), which are not
- * investigation steps; they stay in the audit trail, which is the case's own hash-chained rows.
+ * investigation steps; they stay in the audit trail: the hash-chained rows of the case and its incident.
  */
 final class CaseTimeline
 {
@@ -53,12 +54,23 @@ final class CaseTimeline
         return $entries->sortBy([['at', 'desc'], ['seq', 'desc']])->values();
     }
 
-    /** @return Collection<int, ActivityLog> the case's own audit rows, oldest first */
+    /** @return Collection<int, ActivityLog> oldest first */
     public static function auditTrail(IncidentCase $case): Collection
     {
-        return ActivityLog::with('user:id,name')
-            ->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)
-            ->orderBy('id')->get();
+        return self::auditRows($case)->with('user:id,name')->orderBy('id')->get();
+    }
+
+    /**
+     * The audit rows of the case and of its incident, where split, move and merge reasons are logged.
+     * Those rows belong to the incident the alerts left, so the receiving side is found by name. Also the CSV extract.
+     */
+    public static function auditRows(IncidentCase $case): Builder
+    {
+        return ActivityLog::where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id))
+            ->orWhere(fn ($q) => $q->where('subject_type', (new Incident)->getMorphClass())->where('subject_id', $case->incident_id))
+            ->orWhere(fn ($q) => $q->whereIn('event', [AuditEvent::INCIDENT_SPLIT, AuditEvent::ALERTS_MOVED, AuditEvent::INCIDENT_MERGED])
+                ->where('properties->incident->to', $case->incident->reference())));
     }
 
     private static function entry(Carbon $at, string $text, ?string $who, int $seq): array

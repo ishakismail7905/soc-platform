@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AlertEventType;
 use App\Enums\AlertSeverity;
 use App\Enums\AssetType;
+use App\Enums\CaseStatus;
 use App\Enums\IncidentStatus;
 use App\Enums\RuleCode;
 use App\Models\Alert;
@@ -78,6 +79,12 @@ class CorrelationEngine
             }
 
             if (self::needsCaseAtOnce($alert)) {
+                // The same problem on the same asset joins the case that is still being worked (no time limit).
+                if ($open = $this->openAutoIncident($alert)) {
+                    $this->incidents->attach($open, collect([$alert]), RuleCode::Auto);
+
+                    return new CorrelationOutcome('linked', RuleCode::Auto, $open->id);
+                }
                 $incident = $this->incidents->open(RuleCode::Auto, $this->title(RuleCode::Auto, $alert), $alert->client_id, collect([$alert]));
 
                 return new CorrelationOutcome('linked', RuleCode::Auto, $incident->id, created: true);
@@ -94,6 +101,27 @@ class CorrelationEngine
     protected function lockGroup(Alert $alert): void
     {
         $this->incidents->lockGroup($alert->client_id);
+    }
+
+    /**
+     * An open Auto incident of this client group whose case is Open or In Progress and holds an alert with this
+     * asset and event type. "Other" says nothing about the problem, so there the title must match too. A case
+     * whose severity was set by hand below this alert's would hide it, so that one is left alone.
+     */
+    private function openAutoIncident(Alert $alert): ?Incident
+    {
+        return Incident::where('rule', RuleCode::Auto->value)
+            ->where('status', IncidentStatus::Open->value)
+            ->when($alert->client_id === null,
+                fn (Builder $q) => $q->whereNull('client_id'),
+                fn (Builder $q) => $q->where('client_id', $alert->client_id))
+            ->whereHas('incidentCase', fn (Builder $q) => $q->whereIn('status', [CaseStatus::Open->value, CaseStatus::InProgress->value]))
+            ->whereHas('alerts', fn (Builder $q) => $q->where('status', 'linked')
+                ->where('asset', $alert->asset)->where('event_type', $alert->event_type->value)
+                ->when($alert->event_type === AlertEventType::Other, fn (Builder $q) => $q->where('title', $alert->title)))
+            ->with('incidentCase')->orderBy('id')->get()
+            ->first(fn (Incident $i) => ! $i->incidentCase->severity_manual
+                || $this->incidents->highest([$i->incidentCase->severity, $alert->severity]) === $i->incidentCase->severity);
     }
 
     /** The rule that linked this alert to an incident that is still open; null for any other alert. */
@@ -169,7 +197,12 @@ class CorrelationEngine
             ->whereBetween('detected_at', [$alert->detected_at->copy()->subMinutes($rule->window_minutes), $alert->detected_at])
             ->get();
 
-        if ($failures->count() < $rule->threshold) {
+        // The first failures may have left the window: those R2 already put in an open incident still count. Only this
+        // IP's, so a user who mistypes once on a host under attack is not taken for the attacker.
+        $inR2 = $failures->where('correlation_rule', RuleCode::R2)->pluck('incident_id')->unique();
+        if ($failures->count() < $rule->threshold
+            && Alert::whereIn('incident_id', $inR2)->where('status', 'linked')->where('event_type', AlertEventType::AuthFailure->value)
+                ->where('source_ip', $alert->source_ip)->count() < $rule->threshold) {
             return null;
         }
 
@@ -229,7 +262,7 @@ class CorrelationEngine
     {
         $list = $alerts->values()->all();
         $times = array_map(fn (Alert $a) => $a->detected_at->getTimestamp(), $list);
-        $keys = array_map(fn (Alert $a) => (string) $key($a), $list);
+        $keys = array_map(fn (Alert $a) => mb_strtolower((string) $key($a)), $list);
         $count = count($list);
         $atTs = $at->getTimestamp();
         $width = $minutes * 60;

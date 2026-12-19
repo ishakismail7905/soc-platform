@@ -22,6 +22,7 @@ use App\Services\ClientPortal;
 use App\Support\AuditEvent;
 use App\Support\CaseTargetProgress;
 use App\Support\CaseTimeline;
+use App\Support\EscalationBanner;
 use App\Support\PortalCase;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -105,12 +106,16 @@ class CaseController extends Controller
 
         $tab = in_array($request->query('tab'), ['alerts', 'evidence', 'audit'], true) ? $request->query('tab') : 'timeline';
         $trail = CaseTimeline::auditTrail($case);
+        $alerts = $this->linkedAlerts($case);
 
         return view('cases.show', [
             'case' => $case,
             'tab' => $tab,
-            'alerts' => $this->linkedAlerts($case),
+            'alerts' => $alerts,
             'evidence' => $case->evidence()->with('user:id,name')->orderByDesc('id')->get(),
+            'lateAlerts' => $case->resolved_at ? $alerts->where('received_at', '>', $case->resolved_at)->count() : 0,
+            'newAlerts' => $case->status === CaseStatus::InProgress
+                ? (int) IncidentCase::whereKey($case->id)->withNewAlertsCount()->first()->new_alerts_count : 0,
             'timeline' => CaseTimeline::for($case),
             'trail' => $trail,
             'acknowledgedBy' => $trail->last(fn ($log) => $log->event === AuditEvent::CASE_ACKNOWLEDGED)?->user?->name,
@@ -236,11 +241,12 @@ class CaseController extends Controller
             })
             // Breached is worked out from the due times as well as the monitor's flags, so it is never
             // a minute behind; "near" needs the 75% calculation and so comes from the monitor's flags.
-            ->when(in_array($f['target'] ?? null, ['breached', 'attention'], true) ? $f['target'] : null, fn (Builder $q, $target) => $q->where(fn (Builder $q) => $q
+            ->when(($f['target'] ?? null) === 'breached', fn (Builder $q) => $q->where(fn (Builder $q) => $q
                 ->where('ack_flag', 'breached')->orWhere('resolve_flag', 'breached')
                 ->orWhere(fn (Builder $q) => $q->where('status', CaseStatus::Open->value)->whereNull('acknowledged_at')->where('ack_due_at', '<=', $now))
-                ->orWhere(fn (Builder $q) => $q->whereIn('status', $running)->where('resolve_due_at', '<=', $now))
-                ->when($target === 'attention', fn (Builder $q) => $q->orWhere('ack_flag', 'near')->orWhere('resolve_flag', 'near'))))
+                ->orWhere(fn (Builder $q) => $q->whereIn('status', $running)->where('resolve_due_at', '<=', $now))))
+            // The same cases the dashboard list and the banner count.
+            ->when(($f['target'] ?? null) === 'attention', fn (Builder $q) => EscalationBanner::needingAttention($q))
             ->when(($f['target'] ?? null) === 'near', fn (Builder $q) => $q->where(fn (Builder $q) => $q->where('ack_flag', 'near')->orWhere('resolve_flag', 'near')))
             ->when($f['q'] ?? null, fn (Builder $q, string $term) => $this->search($q, trim($term)));
     }

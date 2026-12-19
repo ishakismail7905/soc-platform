@@ -33,13 +33,7 @@ class AuthenticateUser
             Hash::make($password); // same time cost as a real check
             $this->logger->log(AuditEvent::AUTH_FAILED, null, ['email' => $email, 'reason' => 'unknown']);
 
-            // Key is a hash, so the cache never stores the typed email itself.
-            $key = 'login-fail:'.hash('sha256', $email);
-            Cache::add($key, 0, now()->addDay());
-
-            if (Cache::increment($key) >= $maxAttempts) {
-                $this->locked();
-            }
+            $this->countCachedFailure($email, $maxAttempts);
 
             return null;
         }
@@ -51,10 +45,11 @@ class AuthenticateUser
             $this->locked();
         }
 
-        // Deactivated: generic message, so the account's status isn't revealed.
+        // Deactivated: counted and answered like an unknown email, so the account's status isn't revealed.
         if (! $user->is_active) {
             Hash::check($password, $user->password);
             $this->logger->log(AuditEvent::AUTH_FAILED, $user, ['email' => $email, 'reason' => 'inactive']);
+            $this->countCachedFailure($email, $maxAttempts);
 
             return null;
         }
@@ -81,6 +76,18 @@ class AuthenticateUser
         }
 
         return $user;
+    }
+
+    /** Failures for an email with no usable account live in the cache; the 5th shows the lockout message. */
+    private function countCachedFailure(string $email, int $maxAttempts): void
+    {
+        // Key is a hash, so the cache never stores the typed email itself.
+        $key = 'login-fail:'.hash('sha256', $email);
+        Cache::add($key, 0, now()->addDay());
+
+        if (Cache::increment($key) >= $maxAttempts) {
+            $this->locked();
+        }
     }
 
     private function locked(): never

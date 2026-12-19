@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Rules\PasswordPolicy;
 use App\Services\PasswordService;
 use App\Support\AuditEvent;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -57,6 +58,19 @@ class PasswordPolicyTest extends TestCase
         $this->assertFalse($this->passes($pw(6), $user)); // current
         $this->assertFalse($this->passes($pw(2), $user)); // within the last 5
         $this->assertTrue($this->passes($pw(1), $user));  // 6th oldest is allowed again
+    }
+
+    public function test_changing_the_password_ends_the_other_sessions_but_not_this_one(): void
+    {
+        $user = User::factory()->create();
+        foreach (['other', session()->getId()] as $id) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        }
+
+        app(PasswordService::class)->change($user, 'a brand new passphrase');
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'other']);
+        $this->assertDatabaseHas('sessions', ['id' => session()->getId()]);
     }
 
     public function test_password_change_is_logged_and_clears_forced_change(): void

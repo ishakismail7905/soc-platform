@@ -103,11 +103,12 @@ class UserAdminService
         });
     }
 
-    public function unlock(User $user, User $actor): void
+    /** No actor when run from the command line (soc:unlock-user); $properties then say so in the log. */
+    public function unlock(User $user, ?User $actor, array $properties = []): void
     {
-        DB::transaction(function () use ($user, $actor) {
+        DB::transaction(function () use ($user, $actor, $properties) {
             $user->forceFill(['locked_at' => null, 'failed_login_attempts' => 0, 'failed_two_factor_attempts' => 0])->save();
-            $this->logger->log(AuditEvent::USER_UNLOCKED, $user, [], $actor);
+            $this->logger->log(AuditEvent::USER_UNLOCKED, $user, $properties, $actor);
         });
     }
 
