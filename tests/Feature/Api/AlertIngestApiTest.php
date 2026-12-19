@@ -130,6 +130,16 @@ class AlertIngestApiTest extends TestCase
         $this->assertStringNotContainsString(substr($revokedKey, 13), $logged->toJson());
     }
 
+    public function test_a_deactivated_client_key_is_refused_until_the_client_is_reactivated(): void
+    {
+        $this->clientA->forceFill(['is_active' => false])->save();
+        $this->send([$this->alert()])->assertUnauthorized();
+        $this->assertSame(0, Alert::count());
+
+        $this->clientA->forceFill(['is_active' => true])->save();
+        $this->send([$this->alert()])->assertSuccessful();
+    }
+
     public function test_invalid_items_are_rejected_and_valid_ones_kept(): void
     {
         $this->send([$this->alert(), $this->alert(['severity' => 'urgent']), $this->alert()])

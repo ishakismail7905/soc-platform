@@ -126,6 +126,34 @@ class UserLifecycleTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['event' => AuditEvent::USER_UNLOCKED, 'subject_id' => $user->id]);
     }
 
+    public function test_unlock_command_unlocks_and_logs_that_it_came_from_the_command_line(): void
+    {
+        $user = User::factory()->withRole(Role::SuperAdmin)->create(['locked_at' => now(), 'failed_login_attempts' => 5]);
+
+        $this->artisan('soc:unlock-user', ['email' => strtoupper($user->email)])->assertSuccessful();
+
+        $this->assertNull($user->fresh()->locked_at);
+        $log = ActivityLog::where('event', AuditEvent::USER_UNLOCKED)->where('subject_id', $user->id)->sole();
+        $this->assertSame('command_line', $log->properties['via']);
+    }
+
+    public function test_unlock_command_refuses_unknown_and_unlocked_accounts(): void
+    {
+        $user = User::factory()->withRole(Role::SuperAdmin)->create();
+
+        $this->artisan('soc:unlock-user', ['email' => 'nobody@example.test'])->expectsOutput('No account has that email.')->assertFailed();
+        $this->artisan('soc:unlock-user', ['email' => $user->email])->expectsOutput('That account is not locked.')->assertFailed();
+        $this->assertDatabaseMissing('activity_logs', ['event' => AuditEvent::USER_UNLOCKED]);
+    }
+
+    public function test_a_locked_and_deactivated_user_can_be_unlocked_from_the_edit_panel(): void
+    {
+        $this->actingAsRole(Role::SuperAdmin);
+        $user = User::factory()->withRole(Role::SocAnalyst)->create(['is_active' => false, 'locked_at' => now()]);
+
+        $this->get(route('admin.users.edit', $user))->assertSee(route('admin.users.unlock', $user), false);
+    }
+
     public function test_force_password_reset_issues_a_new_temporary_password_and_ends_sessions(): void
     {
         $this->actingAsRole(Role::SuperAdmin);

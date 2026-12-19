@@ -31,7 +31,7 @@
                                     <td>{{ $c->name }}</td>
                                     <td class="font-monospace">{{ $c->code }}</td>
                                     <td class="small">{{ $c->analysts_count }} {{ \Illuminate\Support\Str::plural('analyst', $c->analysts_count) }} · {{ $c->viewers_count }} {{ \Illuminate\Support\Str::plural('viewer', $c->viewers_count) }}</td>
-                                    <td class="text-body-secondary" title="Available when cases arrive in Sprint 4">—</td>
+                                    <td class="small">{{ $c->cases_count }}</td>
                                     <td class="small">{{ $c->created_at?->format('d M Y') }}</td>
                                     <td>
                                         @if ($c->is_active)

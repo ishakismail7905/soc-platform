@@ -37,6 +37,9 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
     Route::get('/security', [SecurityController::class, 'edit'])->name('security.edit');
 
     Route::middleware('security.setup')->group(function () {
+        // A missing id gives the same 403 as an existing one, so admin URLs don't reveal which ids exist.
+        $forbidMissing = fn () => abort(403);
+
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         // "Stay signed in" on the idle warning. Pressed by the user, never called on a timer.
         Route::post('/session/extend', ExtendSessionController::class)->name('session.extend');
@@ -64,7 +67,7 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
 
         // Users & Roles (wireframe 14). Super Admin only: Table 3.2 users.manage.
         Route::middleware('can:users.manage')->prefix('admin/users')->name('admin.users.')
-            ->controller(UserController::class)->group(function () {
+            ->controller(UserController::class)->missing($forbidMissing)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/permissions', 'permissions')->name('permissions');
                 Route::get('/create', 'create')->name('create');
@@ -80,7 +83,7 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
 
         // Clients (wireframe 22). Super Admin only: Table 3.2 clients.manage. No delete route (NFR-7).
         Route::middleware('can:clients.manage')->prefix('admin/clients')->name('admin.clients.')
-            ->controller(AdminClientController::class)->group(function () {
+            ->controller(AdminClientController::class)->missing($forbidMissing)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/create', 'create')->name('create');
                 Route::post('/', 'store')->name('store');
@@ -162,7 +165,7 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
         // Alert Sources & Ingestion (wireframe 09). Super Admin only: Table 3.2 sources.manage.
         // Keys can be rotated or revoked; sources are never deleted (their alerts stay linked).
         Route::middleware('can:sources.manage')->prefix('admin/sources')->name('sources.')
-            ->controller(AlertSourceController::class)->group(function () {
+            ->controller(AlertSourceController::class)->missing($forbidMissing)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/create', 'create')->name('create');
                 Route::post('/', 'store')->name('store');

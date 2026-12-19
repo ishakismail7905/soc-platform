@@ -72,7 +72,7 @@ class ClientController extends Controller
 
     private function allClients()
     {
-        return Client::withCount([
+        return Client::withCount(['cases',
             'users as analysts_count' => fn ($q) => $q->where('users.role', Role::SocAnalyst->value),
             'users as viewers_count' => fn ($q) => $q->where('users.role', Role::ClientViewer->value),
         ])->orderBy('name')->get();

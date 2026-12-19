@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\Client;
+use App\Models\Incident;
+use App\Models\IncidentCase;
 use App\Models\User;
 use App\Support\AuditEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,6 +44,18 @@ class ClientManagementTest extends TestCase
         $client = Client::where('code', 'DCS')->sole(); // trimmed and upper-cased
         $this->assertTrue((bool) $client->is_active);
         $this->assertDatabaseHas('activity_logs', ['event' => AuditEvent::CLIENT_CREATED, 'subject_id' => $client->id]);
+    }
+
+    public function test_client_list_counts_cases_and_client_page_links_to_filtered_lists(): void
+    {
+        $client = Client::factory()->create(['name' => 'Case Count Co']);
+        $incident = Incident::factory()->create(['client_id' => $client->id]);
+        IncidentCase::factory()->forIncident($incident)->create();
+        $this->actingAsRole(Role::SuperAdmin);
+
+        $this->assertSame(1, Client::withCount('cases')->find($client->id)->cases_count);
+        $this->get('/admin/clients')->assertOk()->assertDontSee('Sprint 4');
+        $this->get("/clients/{$client->id}")->assertOk()->assertSee("client_id={$client->id}", false)->assertDontSee('Sprints');
     }
 
     public function test_codes_and_names_must_be_unique_and_well_formed(): void

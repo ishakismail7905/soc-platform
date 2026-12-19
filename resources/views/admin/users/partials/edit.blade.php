@@ -42,7 +42,7 @@
                         <input class="form-check-input @error('client_ids') is-invalid @enderror" type="checkbox" name="client_ids[]" value="{{ $client->id }}"
                                id="edit-client-{{ $client->id }}"
                                @checked(in_array($client->id, old('client_ids', $editing->clients->pluck('id')->all())))>
-                        <label class="form-check-label" for="edit-client-{{ $client->id }}">{{ $client->name }}</label>
+                        <label class="form-check-label" for="edit-client-{{ $client->id }}">{{ $client->name }}@unless ($client->is_active) (inactive)@endunless</label>
                     </div>
                 @empty
                     <p class="small text-body-secondary mb-0">No active clients yet.</p>
@@ -83,12 +83,14 @@
                         <span class="status status-off">Deactivated</span>
                     @elseif ($editing->locked_at)
                         <span class="status status-alert">LOCKED</span>
+                    @else
+                        <span class="status status-on">Active</span>
+                    @endif
+                    @if ($editing->locked_at)
                         <form method="POST" action="{{ route('admin.users.unlock', $editing) }}" class="m-0">
                             @csrf
                             <button type="submit" class="btn btn-outline-dark btn-sm">Unlock</button>
                         </form>
-                    @else
-                        <span class="status status-on">Active</span>
                     @endif
                 </dd>
             </div>

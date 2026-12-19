@@ -49,7 +49,8 @@ class UserController extends Controller
             'users' => $this->allUsers(),
             'panel' => 'edit',
             'editing' => $user->load('clients'),
-            'clients' => $this->activeClients(),
+            // Plus the clients they already have that were deactivated, so saving keeps them.
+            'clients' => Client::where('is_active', true)->orWhereIn('id', $user->clients->pluck('id'))->orderBy('name')->get(),
         ]);
     }
 

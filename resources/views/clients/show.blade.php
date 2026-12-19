@@ -14,7 +14,10 @@
             <dt class="col-sm-3 fw-normal text-body-secondary">Client since</dt>
             <dd class="col-sm-9">{{ $client->created_at?->format('d M Y') }}</dd>
         </dl>
-        <p class="small text-body-secondary mb-0">Alerts and incident cases for this client appear here from Sprints 2 and 4.</p>
+        <p class="small mb-0">
+            @can('alerts.view')<a href="{{ route('alerts.index', ['client_id' => $client->id]) }}">Alerts for this client</a>@endcan
+            @can('cases.view')<a href="{{ route('cases.index', ['client_id' => $client->id]) }}" class="ms-3">Cases for this client</a>@endcan
+        </p>
     </div>
 </div>
 @endsection
