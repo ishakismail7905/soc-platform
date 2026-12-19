@@ -46,6 +46,7 @@ final class ProcessingTrace
         // only with no rule match does the alert get an incident and case of its own (AUTO).
         $steps[] = ['Critical alert, or malware on a server?', match (true) {
             ! CorrelationEngine::needsCaseAtOnce($alert) => 'No',
+            $rule === RuleCode::Auto && self::joinedAutoCase($alert) => 'Yes → joined the open auto-case for the same asset and event',
             $rule === RuleCode::Auto => 'Yes → case opened at once',
             $rule !== null => "Yes → rule {$rule->value} matched first; its incident and case cover it",
             default => 'Yes',
@@ -90,6 +91,14 @@ final class ProcessingTrace
         }
 
         return $steps;
+    }
+
+    /** An auto-case alert that is not among the alerts its incident was opened with joined it later. */
+    private static function joinedAutoCase(Alert $alert): bool
+    {
+        $created = $alert->incident ? self::createdLog($alert->incident) : null;
+
+        return $created !== null && ! in_array($alert->id, $created->properties['alerts'] ?? [], true);
     }
 
     private static function createdLog(Incident $incident): ?ActivityLog

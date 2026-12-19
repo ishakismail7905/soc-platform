@@ -3,6 +3,7 @@
 namespace Tests\Feature\Cases;
 
 use App\Enums\AlertSeverity;
+use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\TargetUnit;
 use App\Models\ActivityLog;
@@ -12,6 +13,7 @@ use App\Models\IncidentCase;
 use App\Models\ResponseTarget;
 use App\Services\TargetCalculator;
 use App\Support\AuditEvent;
+use App\Support\CaseTargetProgress;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
@@ -284,5 +286,24 @@ class ResponseTargetTest extends TestCase
         $this->assertEqualsWithDelta(29.17, $calc->usedPercent($fri, $mon, $this->at('2026-12-13 12:00'), TargetUnit::WorkingDays), 0.01);
         // The same span on calendar time: 66 of 72 hours.
         $this->assertEqualsWithDelta(91.67, $calc->usedPercent($fri, $mon, $this->at('2026-12-14 11:00')), 0.01);
+    }
+
+    public function test_working_day_target_reads_in_working_days_and_merged_cases_have_none(): void
+    {
+        $case = $this->caseFor(AlertSeverity::Low);
+        $start = $this->at('2026-12-11 17:00'); // Friday
+        $case->forceFill([
+            'opened_at' => $start, 'timers_started_at' => $start,
+            'ack_due_at' => $this->at('2026-12-14 17:00'), 'ack_unit' => TargetUnit::WorkingDays,
+            'resolve_due_at' => $this->at('2026-12-21 17:00'), 'resolve_unit' => TargetUnit::WorkingDays,
+            'acknowledged_at' => $this->at('2026-12-14 10:00'),
+        ]);
+
+        $this->assertSame('Met · 0.7 of 1 working day', CaseTargetProgress::for($case, $this->at('2026-12-14 11:00'))['ack']->state);
+
+        $case->status = CaseStatus::Merged;
+        $this->assertNull(CaseTargetProgress::for($case));
+        $case->status = CaseStatus::Dismissed;
+        $this->assertNull(CaseTargetProgress::for($case));
     }
 }

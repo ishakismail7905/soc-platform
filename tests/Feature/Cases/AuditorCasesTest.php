@@ -14,6 +14,7 @@ use App\Services\ActivityLogger;
 use App\Services\CaseService;
 use App\Services\IncidentService;
 use App\Support\AuditEvent;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -152,7 +153,9 @@ class AuditorCasesTest extends TestCase
         $hostile = User::factory()->withRole(Role::SocAnalyst)->forClients($this->clientA)->twoFactorConfirmed()
             ->create(['name' => '=HYPERLINK("http://example.test")']);
         $case = $this->closedCase($this->clientA, AlertSeverity::High, 'Brute force on VPN', $hostile);
-        $expected = ActivityLog::where('subject_type', $case->getMorphClass())->where('subject_id', $case->id)->count();
+        $rowsOf = fn (Model $subject) => ActivityLog::where('subject_type', $subject->getMorphClass())->where('subject_id', $subject->getKey())->count();
+        $this->assertGreaterThan(0, $rowsOf($case->incident)); // split and merge reasons are logged on the incident
+        $expected = $rowsOf($case) + $rowsOf($case->incident);
 
         $auditor = $this->actingAsRole(Role::Auditor);
         $response = $this->get(route('cases.closed.export', ['case' => $case->id]))->assertOk();

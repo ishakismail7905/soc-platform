@@ -74,7 +74,7 @@
                 <h2 class="card-title mb-3">Fixed system rules (not editable)</h2>
                 <dl class="row small mb-0">
                     <dt class="col-sm-4 fw-normal text-body-secondary">Auto-case</dt>
-                    <dd class="col-sm-8">Any Critical alert, or malware detected on a server, skips correlation and opens or joins a case immediately</dd>
+                    <dd class="col-sm-8">Any Critical alert, or malware detected on a server, joins the open case a rule matches, or opens its own case immediately</dd>
                     <dt class="col-sm-4 fw-normal text-body-secondary">Severity</dt>
                     <dd class="col-sm-8">Incident severity = highest alert severity in the group</dd>
                     <dt class="col-sm-4 fw-normal text-body-secondary">No duplicates</dt>

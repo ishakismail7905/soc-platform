@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AlertSeverity;
+use App\Enums\CaseStatus;
 use App\Http\Requests\Cases\ChangeSeverityRequest;
 use App\Http\Requests\Cases\ClientNotifiedRequest;
 use App\Http\Requests\Cases\ReturnCaseRequest;
@@ -49,7 +50,9 @@ class CaseReviewController extends Controller
         $severity = AlertSeverity::from($data['severity']);
         $this->cases->changeSeverity($case, $severity, $data['reason'], $request->user());
 
-        return back()->with('status', "{$case->reference()} severity set to {$severity->label()}; response targets recalculated.");
+        $running = in_array($case->fresh()->status, [CaseStatus::Open, CaseStatus::InProgress], true);
+
+        return back()->with('status', "{$case->reference()} severity set to {$severity->label()}".($running ? '; response targets recalculated.' : '.'));
     }
 
     public function clientNotified(ClientNotifiedRequest $request, string $id): RedirectResponse

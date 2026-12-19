@@ -40,14 +40,14 @@
         <div class="card h-100"><div class="card-body">
             <div class="stat-label"><abbr title="Mean time to acknowledge">MTTA</abbr></div>
             <div class="stat-figure">{{ \App\Services\DashboardMetrics::duration($times['mtta']) }}</div>
-            <div class="stat-note">last 7 days</div>
+            <div class="stat-note">cases opened in the last 7 days</div>
         </div></div>
     </div>
     <div class="col">
         <div class="card h-100"><div class="card-body">
             <div class="stat-label"><abbr title="Mean time to resolve">MTTR</abbr></div>
             <div class="stat-figure">{{ \App\Services\DashboardMetrics::duration($times['mttr']) }}</div>
-            <div class="stat-note">last 7 days</div>
+            <div class="stat-note">cases opened in the last 7 days</div>
         </div></div>
     </div>
 </div>

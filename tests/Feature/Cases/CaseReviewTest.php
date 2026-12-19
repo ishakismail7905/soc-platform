@@ -50,6 +50,33 @@ class CaseReviewTest extends TestCase
         $this->farah = $this->analyst('Farah N.');
     }
 
+    public function test_review_warns_about_alerts_that_joined_after_resolution(): void
+    {
+        $case = $this->resolvedCase(AlertSeverity::High);
+        $this->actingAs($this->nadia)->get(route('cases.show', $case->id))->assertOk()->assertDontSee('joined this case after it was resolved');
+
+        $this->travel(1)->hours();
+        foreach ([1, 2] as $n) {
+            Alert::factory()->create(['client_id' => $this->clientA->id, 'incident_id' => $case->incident_id, 'status' => 'linked',
+                'detected_at' => now(), 'received_at' => now()]);
+        }
+
+        $this->get(route('cases.show', $case->id))->assertOk()
+            ->assertSee('2 alerts joined this case after it was resolved.')->assertSee('Check them before closing.');
+    }
+
+    public function test_severity_message_mentions_targets_only_for_running_cases(): void
+    {
+        $this->actingAs($this->nadia);
+        $resolved = $this->resolvedCase(AlertSeverity::High);
+        $this->post(route('cases.severity', $resolved->id), ['severity' => 'low', 'reason' => 'Contained'])
+            ->assertSessionHas('status', fn ($m) => ! str_contains($m, 'recalculated'));
+
+        $open = $this->assignedCase(AlertSeverity::High);
+        $this->post(route('cases.severity', $open->id), ['severity' => 'low', 'reason' => 'Contained'])
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'response targets recalculated'));
+    }
+
     public function test_close_and_return_with_comment(): void
     {
         $case = $this->resolvedCase(AlertSeverity::High);

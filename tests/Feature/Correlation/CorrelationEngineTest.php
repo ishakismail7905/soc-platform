@@ -21,6 +21,7 @@ use App\Services\CorrelationEngine;
 use App\Services\WhitelistService;
 use App\Support\AlertPayload;
 use App\Support\AuditEvent;
+use App\Support\ProcessingTrace;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
@@ -214,6 +215,47 @@ class CorrelationEngineTest extends TestCase
         $this->assertNull($laptopMalware->incident_id);
 
         $this->assertSame(2, IncidentCase::count());
+    }
+
+    public function test_repeated_server_malware_on_one_asset_joins_the_open_auto_case_but_not_a_resolved_one(): void
+    {
+        $malware = ['severity' => 'high', 'event_type' => 'malware', 'asset_type' => 'server', 'asset' => 'app-srv-01'];
+        $first = $this->arrive($malware);
+        $second = $this->arrive($malware + ['detected_at' => $this->at(1)]);
+
+        $this->assertSame($first->incident_id, $second->incident_id);
+        $this->assertSame(RuleCode::Auto, $second->correlation_rule);
+        $this->assertSame(1, IncidentCase::count());
+        $steps = collect(ProcessingTrace::for($second->fresh()));
+        $this->assertStringContainsString('joined', $steps->firstWhere(0, 'Critical alert, or malware on a server?')[1]);
+
+        $first->incident->incidentCase->forceFill(['status' => CaseStatus::Resolved])->save();
+        $third = $this->arrive($malware + ['detected_at' => $this->at(120)]);
+        $this->assertNotSame($first->incident_id, $third->incident_id);
+        $this->assertSame(2, IncidentCase::count());
+    }
+
+    public function test_r2_success_joins_the_incident_when_one_failure_is_already_in_it(): void
+    {
+        $failure = ['event_type' => 'auth_failure', 'username' => 'staff01', 'asset' => 'vpn-gw', 'source_ip' => '203.0.113.66'];
+        foreach (range(0, 4) as $i) {
+            $this->arrive($failure + ['detected_at' => $this->at($i)]);
+        }
+        $success = $this->arrive(['event_type' => 'auth_success', 'username' => 'staff01', 'asset' => 'vpn-gw', 'source_ip' => '203.0.113.66', 'detected_at' => $this->at(5, 30)]);
+
+        $this->assertSame(RuleCode::R2, $success->correlation_rule);
+        $this->assertSame(1, Incident::count());
+        $this->assertSame(AlertSeverity::High, $success->incident->severity);
+    }
+
+    public function test_hosts_differing_only_in_case_count_as_one_host(): void
+    {
+        foreach (['SRV-01', 'srv-01', 'Srv-01'] as $i => $asset) {
+            $a = $this->arrive(['event_type' => 'web_attack', 'asset' => $asset, 'detected_at' => $this->at($i)]);
+        }
+
+        $this->assertSame('new', $a->status);
+        $this->assertSame(0, Incident::count());
     }
 
     public function test_critical_alert_joins_the_open_incident_a_rule_matches(): void

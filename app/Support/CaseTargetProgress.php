@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\CaseStatus;
 use App\Enums\TargetUnit;
 use App\Models\IncidentCase;
 use App\Services\TargetCalculator;
@@ -23,9 +24,12 @@ final class CaseTargetProgress
         public readonly bool $breached = false,
     ) {}
 
-    /** @return array{ack: self, resolve: self}|null null when the case has no due times (opened before targets existed) */
+    /** @return array{ack: self, resolve: self}|null null when the case has no due times (opened before targets existed) or no running target (merged, dismissed) */
     public static function for(IncidentCase $case, ?CarbonInterface $now = null): ?array
     {
+        if (in_array($case->status, [CaseStatus::Merged, CaseStatus::Dismissed], true)) {
+            return null;
+        }
         if ($case->ack_due_at === null || $case->resolve_due_at === null) {
             return null;
         }
@@ -58,11 +62,12 @@ final class CaseTargetProgress
         $bar = (int) min(100, floor($used));
 
         if ($doneAt !== null) {
-            $took = self::took($start, $doneAt);
+            $workingDays = $unit === TargetUnit::WorkingDays;
+            $took = $workingDays ? (string) round($calculator->weekdaySeconds($start, $doneAt) / 86400, 1) : self::took($start, $doneAt);
 
             return $doneAt->lessThanOrEqualTo($due)
                 ? new self($heading, "Met · {$took} of {$length}", $bar)
-                : new self($heading, "Breached · took {$took}", 100, true, true);
+                : new self($heading, 'Breached · took '.$took.($workingDays ? ' working days' : ''), 100, true, true);
         }
 
         if ($now->greaterThanOrEqualTo($due)) {

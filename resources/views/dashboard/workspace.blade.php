@@ -84,7 +84,7 @@
 <div class="card"><div class="card-body">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <h2 class="card-title mb-0 me-auto">Triage queue: unmatched New alerts for my clients</h2>
-        <a href="{{ route('alerts.index') }}" class="btn btn-outline-dark btn-sm">Open alert queue</a>
+        <a href="{{ route('alerts.index', ['tab' => 'new']) }}" class="btn btn-outline-dark btn-sm">Open alert queue</a>
     </div>
     <div class="table-responsive">
         <table aria-label="Triage queue" class="table table-sm align-middle small mb-0">

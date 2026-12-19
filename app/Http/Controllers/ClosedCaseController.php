@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Enums\AlertSeverity;
 use App\Enums\CaseStatus;
 use App\Http\Requests\ClosedCaseFilterRequest;
-use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\IncidentCase;
 use App\Models\User;
@@ -82,7 +81,7 @@ class ClosedCaseController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $case = $this->selectedCase($request, $request->query('case'));
-        $query = ActivityLog::where('subject_type', $case->getMorphClass())->where('subject_id', $case->id);
+        $query = CaseTimeline::auditRows($case);
 
         $lastId = (int) (clone $query)->max('id');
         $rows = (clone $query)->where('id', '<=', $lastId)->count();

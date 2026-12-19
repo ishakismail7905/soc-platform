@@ -83,7 +83,7 @@
 <div class="card">
     <div class="card-body">
         <div class="d-flex gap-3 small text-body-secondary mb-2">
-            <span class="me-auto">Marking false positives and merging are SOC Analyst actions.</span>
+            <span class="me-auto">SOC Analysts mark false positives and merge incidents. IT Managers and Super Admins can step in.</span>
             <span class="text-nowrap">page {{ $alerts->currentPage() }} of {{ max(1, $alerts->lastPage()) }}</span>
         </div>
         <div class="table-responsive">

@@ -127,6 +127,17 @@ class AlertQueueTest extends TestCase
         $this->get(route('alerts.index', ['period' => '7d']))->assertSee($old->reference());
     }
 
+    public function test_new_tab_lists_old_new_alerts_unless_a_period_is_chosen(): void
+    {
+        $this->actingAsRole(Role::ItManager);
+        $old = Alert::factory()->forClient($this->clientA)->create(['status' => 'new', 'received_at' => now()->subDays(3)]);
+
+        $this->get(route('alerts.index', ['tab' => 'new']))->assertSee($old->reference())
+            ->assertSee('New ('.Alert::where('status', 'new')->count().')');
+        $this->get(route('alerts.index', ['tab' => 'new', 'period' => '24h']))->assertDontSee($old->reference());
+        $this->get(route('alerts.index', ['tab' => 'new']))->assertSee('value="all" selected', false);
+    }
+
     public function test_search_finds_by_ip_asset_and_reference_within_scope(): void
     {
         $this->actingAsRole(Role::SocAnalyst, [$this->clientA]);

@@ -3,6 +3,12 @@
 <div class="row g-3 mb-3">
     @if ($reviewing)
         <div class="col-xl-8">
+            @if ($lateAlerts > 0)
+                <div class="alert alert-warning small" role="alert">
+                    {{ $lateAlerts }} {{ Str::plural('alert', $lateAlerts) }} joined this case after it was resolved.
+                    <a href="{{ route('cases.show', [$case->id, 'tab' => 'alerts']) }}" class="alert-link">Check them before closing.</a>
+                </div>
+            @endif
             <div class="card mb-3">
                 <div class="card-body small">
                     <h3 class="card-title mb-3">Resolution submitted by analyst</h3>

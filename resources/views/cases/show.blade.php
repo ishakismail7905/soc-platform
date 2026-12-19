@@ -332,7 +332,7 @@
             <div class="card-body small">
                 <h3 class="card-title mb-3">Response targets</h3>
                 @if ($progress === null)
-                    <p class="mb-0 text-body-secondary">No response target: this case opened before targets existed.</p>
+                    <p class="mb-0 text-body-secondary">{{ in_array($case->status, [\App\Enums\CaseStatus::Merged, \App\Enums\CaseStatus::Dismissed], true) ? 'No running response target: this case was '.$case->status->label().'.' : 'No response target: this case opened before targets existed.' }}</p>
                 @else
                     @foreach ($progress as $key => $row)
                         <div class="d-flex flex-wrap gap-2 mb-1">

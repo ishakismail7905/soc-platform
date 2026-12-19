@@ -23,6 +23,10 @@ class AlertController extends Controller
         $filters = $request->validated();
         $tab = $filters['tab'] ?? 'all';
 
+        // The triage queue is a work list: with no period chosen it holds every New alert, not just the last 24 h.
+        $chosen = $filters['period'] ?? null;
+        $filters['period'] = $chosen ?? ($tab === 'new' ? 'all' : '24h');
+
         $base = $this->filtered(Alert::visibleTo($user), $filters);
 
         // Each tab after "all" is one alert status (wireframe 05).
@@ -32,14 +36,20 @@ class AlertController extends Controller
             ->orderByDesc('received_at')->orderByDesc('id')
             ->paginate(25)->withQueryString();
 
+        $counts = ['all' => (clone $base)->count()] + (clone $base)
+            ->whereIn('status', ['new', 'suppressed', 'false_positive'])
+            ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all()
+            + ['new' => 0, 'suppressed' => 0, 'false_positive' => 0];
+        // The New tab lists all time when no period is chosen, so its count says the same.
+        if ($chosen === null) {
+            $counts['new'] = $this->filtered(Alert::visibleTo($user), array_merge($filters, ['period' => 'all']))->where('status', 'new')->count();
+        }
+
         return view('alerts.index', [
             'alerts' => $alerts,
             'filters' => $filters,
             'tab' => $tab,
-            'counts' => ['all' => (clone $base)->count()] + (clone $base)
-                ->whereIn('status', ['new', 'suppressed', 'false_positive'])
-                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all()
-                + ['new' => 0, 'suppressed' => 0, 'false_positive' => 0],
+            'counts' => $counts,
             'clients' => Client::visibleTo($user)->orderBy('name')->get(),
             'tools' => Alert::visibleTo($user)->distinct()->orderBy('source_tool')->pluck('source_tool'),
             'severities' => AlertSeverity::cases(),

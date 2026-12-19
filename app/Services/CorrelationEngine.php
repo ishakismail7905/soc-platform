@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AlertEventType;
 use App\Enums\AlertSeverity;
 use App\Enums\AssetType;
+use App\Enums\CaseStatus;
 use App\Enums\IncidentStatus;
 use App\Enums\RuleCode;
 use App\Models\Alert;
@@ -78,6 +79,12 @@ class CorrelationEngine
             }
 
             if (self::needsCaseAtOnce($alert)) {
+                // The same problem on the same asset joins the case that is still being worked (no time limit).
+                if ($open = $this->openAutoIncident($alert)) {
+                    $this->incidents->attach($open, collect([$alert]), RuleCode::Auto);
+
+                    return new CorrelationOutcome('linked', RuleCode::Auto, $open->id);
+                }
                 $incident = $this->incidents->open(RuleCode::Auto, $this->title(RuleCode::Auto, $alert), $alert->client_id, collect([$alert]));
 
                 return new CorrelationOutcome('linked', RuleCode::Auto, $incident->id, created: true);
@@ -94,6 +101,20 @@ class CorrelationEngine
     protected function lockGroup(Alert $alert): void
     {
         $this->incidents->lockGroup($alert->client_id);
+    }
+
+    /** An open Auto incident of this client group whose case is Open or In Progress and holds an alert with this asset and event type. */
+    private function openAutoIncident(Alert $alert): ?Incident
+    {
+        return Incident::where('rule', RuleCode::Auto->value)
+            ->where('status', IncidentStatus::Open->value)
+            ->when($alert->client_id === null,
+                fn (Builder $q) => $q->whereNull('client_id'),
+                fn (Builder $q) => $q->where('client_id', $alert->client_id))
+            ->whereHas('incidentCase', fn (Builder $q) => $q->whereIn('status', [CaseStatus::Open->value, CaseStatus::InProgress->value]))
+            ->whereHas('alerts', fn (Builder $q) => $q->where('status', 'linked')
+                ->where('asset', $alert->asset)->where('event_type', $alert->event_type->value))
+            ->orderBy('id')->first();
     }
 
     /** The rule that linked this alert to an incident that is still open; null for any other alert. */
@@ -169,7 +190,9 @@ class CorrelationEngine
             ->whereBetween('detected_at', [$alert->detected_at->copy()->subMinutes($rule->window_minutes), $alert->detected_at])
             ->get();
 
-        if ($failures->count() < $rule->threshold) {
+        // A failure already in an open R2 incident counts as part of the brute force even if it fell out of the window.
+        $inR2 = array_filter($this->openIncidentIds($failures), fn (string $r) => $r === RuleCode::R2->value);
+        if ($failures->count() < $rule->threshold && $inR2 === []) {
             return null;
         }
 
@@ -229,7 +252,7 @@ class CorrelationEngine
     {
         $list = $alerts->values()->all();
         $times = array_map(fn (Alert $a) => $a->detected_at->getTimestamp(), $list);
-        $keys = array_map(fn (Alert $a) => (string) $key($a), $list);
+        $keys = array_map(fn (Alert $a) => mb_strtolower((string) $key($a)), $list);
         $count = count($list);
         $atTs = $at->getTimestamp();
         $width = $minutes * 60;
