@@ -135,7 +135,9 @@ class AlertQueueTest extends TestCase
         $this->get(route('alerts.index', ['tab' => 'new']))->assertSee($old->reference())
             ->assertSee('New ('.Alert::where('status', 'new')->count().')');
         $this->get(route('alerts.index', ['tab' => 'new', 'period' => '24h']))->assertDontSee($old->reference());
-        $this->get(route('alerts.index', ['tab' => 'new']))->assertSee('value="all" selected', false);
+        $recent = Alert::where('received_at', '>=', now()->subDay())->count();
+        $this->get(route('alerts.index', ['tab' => 'new']))->assertSee('value="all" selected', false)
+            ->assertSee("All alerts ({$recent})"); // what that tab lists when opened
     }
 
     public function test_search_finds_by_ip_asset_and_reference_within_scope(): void

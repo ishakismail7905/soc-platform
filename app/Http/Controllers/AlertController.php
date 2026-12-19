@@ -27,23 +27,21 @@ class AlertController extends Controller
         $chosen = $filters['period'] ?? null;
         $filters['period'] = $chosen ?? ($tab === 'new' ? 'all' : '24h');
 
-        $base = $this->filtered(Alert::visibleTo($user), $filters);
-
         // Each tab after "all" is one alert status (wireframe 05).
-        $alerts = (clone $base)
+        $alerts = $this->filtered(Alert::visibleTo($user), $filters)
             ->when($tab !== 'all', fn (Builder $q) => $q->where('status', $tab))
             ->with('client')
             ->orderByDesc('received_at')->orderByDesc('id')
             ->paginate(25)->withQueryString();
 
-        $counts = ['all' => (clone $base)->count()] + (clone $base)
-            ->whereIn('status', ['new', 'suppressed', 'false_positive'])
-            ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->all()
-            + ['new' => 0, 'suppressed' => 0, 'false_positive' => 0];
-        // The New tab lists all time when no period is chosen, so its count says the same.
-        if ($chosen === null) {
-            $counts['new'] = $this->filtered(Alert::visibleTo($user), array_merge($filters, ['period' => 'all']))->where('status', 'new')->count();
-        }
+        // Each tab counts what its own link lists: with no period chosen that is all time for New and 24 h for the rest.
+        $listed = fn (string $default) => $this->filtered(Alert::visibleTo($user), ['period' => $chosen ?? $default] + $filters);
+        $counts = [
+            'all' => $listed('24h')->count(),
+            'new' => $listed('all')->where('status', 'new')->count(),
+            'suppressed' => $listed('24h')->where('status', 'suppressed')->count(),
+            'false_positive' => $listed('24h')->where('status', 'false_positive')->count(),
+        ];
 
         return view('alerts.index', [
             'alerts' => $alerts,

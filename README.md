@@ -46,7 +46,7 @@ All use the password in `SEED_PASSWORD`. Each must choose a new password at firs
 php artisan soc:simulate-alerts brute-force --source=<id>
 ```
 
-The source id is the `id` in the `alert_sources` table; the internal source cannot be used. Other scenarios: `noise`, `same-ip`, `multi-tool`, `spread` and `malware-server`.
+The source id is the `id` in the `alert_sources` table; the internal source cannot be used. Other scenarios: `noise`, `same-ip`, `multi-tool` (add `--also=<id>` of a second source of the same client), `spread` and `malware-server`.
 
 To send one the way a real tool does, rotate a key on the Alert Sources page and copy it:
 

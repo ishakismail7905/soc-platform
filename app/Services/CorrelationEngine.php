@@ -197,9 +197,9 @@ class CorrelationEngine
             ->whereBetween('detected_at', [$alert->detected_at->copy()->subMinutes($rule->window_minutes), $alert->detected_at])
             ->get();
 
-        // The first failures may have left the window: those already in the open R2 incident still count. Only this
+        // The first failures may have left the window: those R2 already put in an open incident still count. Only this
         // IP's, so a user who mistypes once on a host under attack is not taken for the attacker.
-        $inR2 = array_keys($this->openIncidentIds($failures), RuleCode::R2->value, true);
+        $inR2 = $failures->where('correlation_rule', RuleCode::R2)->pluck('incident_id')->unique();
         if ($failures->count() < $rule->threshold
             && Alert::whereIn('incident_id', $inR2)->where('status', 'linked')->where('event_type', AlertEventType::AuthFailure->value)
                 ->where('source_ip', $alert->source_ip)->count() < $rule->threshold) {

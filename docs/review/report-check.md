@@ -71,7 +71,7 @@ In these places the code is right, or follows the wireframe, and the sentence is
 
 ## How it was checked
 
-- All 489 automatic tests pass on MySQL 8.4 with PHP 8.5.
+- All 490 automatic tests pass on MySQL 8.4 with PHP 8.5.
 - The app was run on demo data and driven in a browser: sign-in with two-factor for all seven accounts, an alert sent by API, one case worked from assignment to closing, the auditor's extract, a PDF report, a deactivated client, and 21 addresses that each role must be refused.
 
 ## What was not checked

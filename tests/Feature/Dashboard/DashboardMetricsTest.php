@@ -212,7 +212,7 @@ class DashboardMetricsTest extends TestCase
             ->assertSee('Client A')->assertSee('Client B');
 
         $this->post(route('dashboard.client-filter'), ['client_id' => $this->clientA->id]);
-        $this->get(route('dashboard'))->assertOk()->assertSee('Client: Client A');
+        $this->get(route('dashboard'))->assertOk()->assertSee('assigned=all&amp;client_id='.$this->clientA->id, false)->assertSee('Client: Client A');
 
         // Lists keep their own URL filter, so the chip is not offered there (Plan 5 ruling).
         $this->get(route('alerts.index'))->assertOk()->assertDontSee('Client: Client A');

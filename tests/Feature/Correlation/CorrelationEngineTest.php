@@ -261,6 +261,18 @@ class CorrelationEngineTest extends TestCase
         $this->assertSame(AlertSeverity::Critical, $again->incident->incidentCase->severity);
     }
 
+    public function test_a_brute_force_inside_an_auto_case_still_escalates(): void
+    {
+        $from = ['username' => 'staff01', 'asset' => 'vpn-gw', 'source_ip' => '203.0.113.66'];
+        $this->arrive(['event_type' => 'malware', 'asset_type' => 'server'] + $from);
+        foreach (range(0, 4) as $i) {
+            $this->arrive($from + ['event_type' => 'auth_failure', 'detected_at' => $this->at($i)]);
+        }
+        $this->arrive($from + ['event_type' => 'auth_success', 'detected_at' => $this->at(5, 30)]);
+
+        $this->assertSame(AlertSeverity::High, Incident::sole()->severity);
+    }
+
     public function test_one_mistyped_password_on_a_host_under_attack_does_not_escalate(): void
     {
         foreach (range(1, 5) as $i) {
