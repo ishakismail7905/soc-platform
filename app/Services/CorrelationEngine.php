@@ -103,7 +103,11 @@ class CorrelationEngine
         $this->incidents->lockGroup($alert->client_id);
     }
 
-    /** An open Auto incident of this client group whose case is Open or In Progress and holds an alert with this asset and event type. */
+    /**
+     * An open Auto incident of this client group whose case is Open or In Progress and holds an alert with this
+     * asset and event type. "Other" says nothing about the problem, so there the title must match too. A case
+     * whose severity was set by hand below this alert's would hide it, so that one is left alone.
+     */
     private function openAutoIncident(Alert $alert): ?Incident
     {
         return Incident::where('rule', RuleCode::Auto->value)
@@ -113,8 +117,11 @@ class CorrelationEngine
                 fn (Builder $q) => $q->where('client_id', $alert->client_id))
             ->whereHas('incidentCase', fn (Builder $q) => $q->whereIn('status', [CaseStatus::Open->value, CaseStatus::InProgress->value]))
             ->whereHas('alerts', fn (Builder $q) => $q->where('status', 'linked')
-                ->where('asset', $alert->asset)->where('event_type', $alert->event_type->value))
-            ->orderBy('id')->first();
+                ->where('asset', $alert->asset)->where('event_type', $alert->event_type->value)
+                ->when($alert->event_type === AlertEventType::Other, fn (Builder $q) => $q->where('title', $alert->title)))
+            ->with('incidentCase')->orderBy('id')->get()
+            ->first(fn (Incident $i) => ! $i->incidentCase->severity_manual
+                || $this->incidents->highest([$i->incidentCase->severity, $alert->severity]) === $i->incidentCase->severity);
     }
 
     /** The rule that linked this alert to an incident that is still open; null for any other alert. */
@@ -190,9 +197,12 @@ class CorrelationEngine
             ->whereBetween('detected_at', [$alert->detected_at->copy()->subMinutes($rule->window_minutes), $alert->detected_at])
             ->get();
 
-        // A failure already in an open R2 incident counts as part of the brute force even if it fell out of the window.
-        $inR2 = array_filter($this->openIncidentIds($failures), fn (string $r) => $r === RuleCode::R2->value);
-        if ($failures->count() < $rule->threshold && $inR2 === []) {
+        // The first failures may have left the window: those already in the open R2 incident still count. Only this
+        // IP's, so a user who mistypes once on a host under attack is not taken for the attacker.
+        $inR2 = array_keys($this->openIncidentIds($failures), RuleCode::R2->value, true);
+        if ($failures->count() < $rule->threshold
+            && Alert::whereIn('incident_id', $inR2)->where('status', 'linked')->where('event_type', AlertEventType::AuthFailure->value)
+                ->where('source_ip', $alert->source_ip)->count() < $rule->threshold) {
             return null;
         }
 

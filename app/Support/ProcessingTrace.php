@@ -96,7 +96,7 @@ final class ProcessingTrace
     /** An auto-case alert that is not among the alerts its incident was opened with joined it later. */
     private static function joinedAutoCase(Alert $alert): bool
     {
-        $created = $alert->incident ? self::createdLog($alert->incident) : null;
+        $created = $alert->incident?->rule === RuleCode::Auto ? self::createdLog($alert->incident) : null;
 
         return $created !== null && ! in_array($alert->id, $created->properties['alerts'] ?? [], true);
     }

@@ -248,6 +248,31 @@ class CorrelationEngineTest extends TestCase
         $this->assertSame(AlertSeverity::High, $success->incident->severity);
     }
 
+    public function test_an_auto_case_does_not_swallow_a_different_or_played_down_problem(): void
+    {
+        $critical = ['severity' => 'critical', 'event_type' => 'other', 'asset' => 'app-srv-01'];
+        $disk = $this->arrive($critical + ['title' => 'Disk failure']);
+        $ransom = $this->arrive($critical + ['title' => 'Ransom note found']);
+        $this->assertNotSame($disk->incident_id, $ransom->incident_id);
+
+        $ransom->incident->incidentCase->forceFill(['severity' => 'low', 'severity_manual' => true])->save();
+        $again = $this->arrive($critical + ['title' => 'Ransom note found', 'detected_at' => $this->at(60)]);
+        $this->assertNotSame($ransom->incident_id, $again->incident_id);
+        $this->assertSame(AlertSeverity::Critical, $again->incident->incidentCase->severity);
+    }
+
+    public function test_one_mistyped_password_on_a_host_under_attack_does_not_escalate(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->arrive(['event_type' => 'auth_failure', 'username' => "guess{$i}", 'asset' => 'vpn-gw', 'source_ip' => "203.0.113.{$i}"]);
+        }
+        $user = ['username' => 'staff01', 'asset' => 'vpn-gw', 'source_ip' => '198.51.100.20'];
+        $this->arrive($user + ['event_type' => 'auth_failure', 'detected_at' => $this->at(1)]);
+        $this->arrive($user + ['event_type' => 'auth_success', 'detected_at' => $this->at(2)]);
+
+        $this->assertSame(AlertSeverity::Low, Incident::sole()->severity);
+    }
+
     public function test_hosts_differing_only_in_case_count_as_one_host(): void
     {
         foreach (['SRV-01', 'srv-01', 'Srv-01'] as $i => $asset) {

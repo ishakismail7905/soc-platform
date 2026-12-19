@@ -117,6 +117,7 @@ class MergeSplitTest extends TestCase
 
         // The reason is logged on the incident, and the case's audit trail shows it too.
         $this->assertContains($log->id, CaseTimeline::auditTrail($source->incidentCase)->pluck('id')->all());
+        $this->assertContains($log->id, CaseTimeline::auditTrail($new->incidentCase)->pluck('id')->all()); // the receiving side too
     }
 
     public function test_move_recalculates_both_severities(): void

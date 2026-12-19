@@ -60,12 +60,17 @@ final class CaseTimeline
         return self::auditRows($case)->with('user:id,name')->orderBy('id')->get();
     }
 
-    /** The audit rows of the case and of its incident, where split and merge reasons are logged. Also the CSV extract. */
+    /**
+     * The audit rows of the case and of its incident, where split, move and merge reasons are logged.
+     * Those rows belong to the incident the alerts left, so the receiving side is found by name. Also the CSV extract.
+     */
     public static function auditRows(IncidentCase $case): Builder
     {
         return ActivityLog::where(fn ($q) => $q
             ->where(fn ($q) => $q->where('subject_type', $case->getMorphClass())->where('subject_id', $case->id))
-            ->orWhere(fn ($q) => $q->where('subject_type', (new Incident)->getMorphClass())->where('subject_id', $case->incident_id)));
+            ->orWhere(fn ($q) => $q->where('subject_type', (new Incident)->getMorphClass())->where('subject_id', $case->incident_id))
+            ->orWhere(fn ($q) => $q->whereIn('event', [AuditEvent::INCIDENT_SPLIT, AuditEvent::ALERTS_MOVED, AuditEvent::INCIDENT_MERGED])
+                ->where('properties->incident->to', $case->incident->reference())));
     }
 
     private static function entry(Carbon $at, string $text, ?string $who, int $seq): array
