@@ -48,6 +48,14 @@ php artisan soc:simulate-alerts brute-force --source=<id>
 
 The source id is the `id` in the `alert_sources` table; the internal source cannot be used. Other scenarios: `noise`, `same-ip`, `multi-tool`, `spread` and `malware-server`.
 
+To send one the way a real tool does, rotate a key on the Alert Sources page and copy it:
+
+```bash
+curl http://localhost:8080/api/v1/alerts \
+  -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d '{"alerts": [{"detected_at": "2026-12-19T10:00:00+08:00", "source_tool": "EDR-Console", "title": "Malware on server", "event_type": "malware", "asset": "app-srv-01", "asset_type": "server", "severity": "high"}]}'
+```
+
 ## Test it
 
 ```bash

@@ -26,7 +26,7 @@ Checked on 19 December 2026 against the report dated 12 December 2026 (Chapters 
 | NFR-2 Access security | Met | RolePermissionMatrixTest |
 | NFR-3 Data integrity | Met, see wording 3 and 17 | ActivityLogTest, RetentionTest |
 | NFR-4 Performance | Met in the automatic test and in the Sprint 6 staging timings | VolumeTest |
-| NFR-5 Browsers and mobile | **Needs a person.** No automatic test covers Chrome, Edge and Firefox. Do TC-62 in the manual test list | none |
+| NFR-5 Browsers and mobile | Met in Chromium and Firefox: every main page for five roles opened without errors, and none scrolled sideways at 375 px. **Chrome, Edge and a real phone still need a person** (TC-62) | checked by script, not in the test suite |
 | NFR-6 Portability | Met, see wording 15. Staging needs Podman | docker/staging-check.sh |
 | NFR-7 Retention | Met, see wording 14 | RetentionTest |
 | NFR-8 Privacy | Met as a design | none |
@@ -69,8 +69,13 @@ In these places the code is right, or follows the wireframe, and the sentence is
 - Appendix B, the user manual, is empty.
 - Table 3.5 and Section 1.5.1 name Fedora Linux. Check that this still matches the laptop used.
 
+## How it was checked
+
+- All 487 automatic tests pass on MySQL 8.4 with PHP 8.5.
+- The app was run on demo data and driven in a browser: sign-in with two-factor for all seven accounts, an alert sent by API, one case worked from assignment to closing, the auditor's extract, a PDF report, a deactivated client, and 21 addresses that each role must be refused.
+
 ## What was not checked
 
 - The staging stack over HTTPS, because Podman is not installed on the machine used for this review.
-- Chrome, Edge, and the manual test list in `docs/uat/`.
+- Chrome and Edge themselves, a real phone, and the manual test list in `docs/uat/`.
 - Literature, references and Chapter 2.
