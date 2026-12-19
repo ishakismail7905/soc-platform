@@ -240,6 +240,7 @@ class DashboardMetrics
         return $this->myCases()
             ->whereIn('cases.status', [CaseStatus::Open->value, CaseStatus::InProgress->value])
             ->with('client:id,name')
+            ->withNewAlertsCount()
             ->mostUrgentFirst()
             ->orderBy('cases.id')
             ->limit($limit)

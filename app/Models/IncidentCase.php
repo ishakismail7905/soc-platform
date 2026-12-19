@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AlertSeverity;
+use App\Enums\CaseNoteKind;
 use App\Enums\CaseStatus;
 use App\Enums\TargetFlag;
 use App\Enums\TargetUnit;
@@ -159,6 +160,22 @@ class IncidentCase extends Model
             ->orderByRaw("({$due}) is null")
             ->orderByRaw($due)
             ->orderByRaw("case when {$running} then field(cases.severity, 'critical', 'high', 'medium', 'low') end");
+    }
+
+    /**
+     * new_alerts_count: alerts that joined since the case was acknowledged or last noted on, so the analyst sees
+     * them although no new timer starts. Writing a note or action clears it; the manager's return comment does not.
+     */
+    #[Scope]
+    protected function withNewAlertsCount(Builder $query): void
+    {
+        $lastWorked = CaseNote::selectRaw('max(case_notes.created_at)')->whereColumn('case_notes.case_id', 'cases.id')
+            ->where('case_notes.kind', '!=', CaseNoteKind::ReturnComment->value);
+
+        $query->addSelect(['new_alerts_count' => Alert::selectRaw('count(*)')
+            ->whereColumn('alerts.incident_id', 'cases.incident_id')->where('alerts.status', 'linked')
+            ->whereColumn('alerts.received_at', '>', 'cases.acknowledged_at')
+            ->whereRaw("alerts.received_at > coalesce(({$lastWorked->toSql()}), cases.acknowledged_at)", $lastWorked->getBindings())]);
     }
 
     public function reference(): string

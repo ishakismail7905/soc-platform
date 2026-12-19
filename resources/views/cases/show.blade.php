@@ -19,6 +19,12 @@
 @if ($errors->any())
     <div class="alert alert-danger py-2 small" role="alert">{{ $errors->first() }}</div>
 @endif
+@if ($newAlerts > 0)
+    <div class="alert alert-warning small" role="alert">
+        {{ $newAlerts }} new {{ Str::plural('alert', $newAlerts) }} joined this case since it was last worked on.
+        <a href="{{ route('cases.show', [$case->id, 'tab' => 'alerts']) }}" class="alert-link">Check the linked alerts</a>, then add a note to clear this message.
+    </div>
+@endif
 
 <div class="card mb-3">
     <div class="card-body">

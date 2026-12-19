@@ -114,6 +114,8 @@ class CaseController extends Controller
             'alerts' => $alerts,
             'evidence' => $case->evidence()->with('user:id,name')->orderByDesc('id')->get(),
             'lateAlerts' => $case->resolved_at ? $alerts->where('received_at', '>', $case->resolved_at)->count() : 0,
+            'newAlerts' => $case->status === CaseStatus::InProgress
+                ? (int) IncidentCase::whereKey($case->id)->withNewAlertsCount()->first()->new_alerts_count : 0,
             'timeline' => CaseTimeline::for($case),
             'trail' => $trail,
             'acknowledgedBy' => $trail->last(fn ($log) => $log->event === AuditEvent::CASE_ACKNOWLEDGED)?->user?->name,
